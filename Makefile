@@ -1,6 +1,6 @@
 CC = gcc
-CFLAGS = -Wall -g -Iinclude
-LDFLAGS =
+CFLAGS = -Wall -g -Iinclude $(shell pkg-config --cflags glib-2.0)
+LDFLAGS = $(shell pkg-config --libs glib-2.0)
 
 all: folders dserver dclient
 
@@ -11,14 +11,14 @@ dclient: bin/dclient
 folders:
 	@mkdir -p src include obj bin tmp
 
-bin/dserver: obj/dserver.o
-	$(CC) $(LDFLAGS) $^ -o $@
+bin/dserver: obj/dserver.o obj/utils.o
+	$(CC) $^ -o $@ $(LDFLAGS)
 
-bin/dclient: obj/dclient.o
-	$(CC) $(LDFLAGS) $^ -o $@
+bin/dclient: obj/dclient.o obj/utils.o
+	$(CC) $^ -o $@ $(LDFLAGS)
 
 obj/%.o: src/%.c
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) -c $< -o $@ $(CFLAGS)
 
 clean:
 	rm -f obj/* tmp/* bin/*
