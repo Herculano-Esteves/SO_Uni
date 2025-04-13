@@ -2,6 +2,6 @@
 
 int open_file(char *filename);
 
-int input_file();
+int input_file(char *base_path);
 
 int index_file(GHashTable *data, char *filename);

@@ -5,7 +5,7 @@
 #include <unistd.h>
 
 int createFifo(const char *path) {
-  int fd = mkfifo(path, 0666);
+  int fd = mkfifo(path, 0644);
 
   if (fd < 0) {
     return -1;

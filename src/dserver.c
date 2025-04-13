@@ -6,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "sys/wait.h"
 #include "utils.h"
 
 int main(int argc, char *argv[]) {
@@ -32,36 +33,38 @@ int main(int argc, char *argv[]) {
   }
 
   int fifo_fd = openFifo(SERVER_FIFO_PATH, O_RDONLY);
+  // int fifo_fd_mock = openFifo(SERVER_FIFO_PATH, O_WRONLY);
   if (fifo_fd < 0) {
     write(2, "Error opening fifo\n", 19);
     return 1;
   }
-  write(1, "FIFO opened\n", 12);
 
-  while (1) {
-    int fd = input_file(argv[1]);
+  int fds_read_server[2];
+  pipe(fds_read_server);
 
-    write(1, "Do you want to index this file? (y/n)\n", 38);
-    char answer[2] = {0};
-    read(0, answer, 2);
+  // Start reader process
+  if (fork() == 0) {
+    close(fds_read_server[0]);
 
-    if (answer[0] == 'y') {
-      int index = index_file(data, argv[1]);
-      if (index >= 0) {
-        snprintf(output, 256, "File indexed with id %d\n", index);
-        write(1, output, strlen(output));
+    int read_bytes = 0;
+    char buffer[256];
+
+    while (1) {
+      if ((read_bytes = read(fifo_fd, buffer, sizeof(buffer))) > 0) {
+        write(1, "-- Received request --\n", 24);
+        write(fds_read_server[1], buffer, read_bytes);
       }
     }
+  } else {
+      close(fds_read_server[1]);
 
-    if (fd >= 0) {
-      char buffer[1024];
-      int read_bytes;
-      while ((read_bytes = read(fd, buffer, 1024)) > 0) {
-        write(1, buffer, read_bytes);
+      int bytes_read = 0;
+      char buffer[256];
+      while (1) {
+          if ((bytes_read = read(fds_read_server[0], buffer, sizeof(buffer))) > 0) {
+            write(1, buffer, bytes_read);
+          }
       }
-      write(1, "\n", 1);
-      close(fd);
-    }
   }
 
   g_hash_table_destroy(data);
