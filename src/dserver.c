@@ -11,64 +11,90 @@
 
 int main(int argc, char *argv[]) {
   if (argc < 3) {
-    write(1, "Usage: dserver <document_folder> <cache_size>\n", 47);
+    write(1, "Usage: dserver <document_folder> <cache_size_in_Kb>\n", 47);
     return 1;
   }
 
-  GHashTable *data = g_hash_table_new(g_int_hash, g_int_equal);
   int cache_size = atoi(argv[2]);
-
+  
   write(1, "-- Server started --\n", 22);
   char output[256];
   snprintf(output, 256, "[INFO] Document folder: %s\n", argv[1]);
   write(1, output, strlen(output));
   snprintf(output, 256, "[INFO] Cache size: %s\n", argv[2]);
   write(1, output, strlen(output));
-
-  // create fifo
-  int fifo_res = createFifo(SERVER_FIFO_PATH);
-  if (fifo_res != 0) {
-    write(2, "Error creating fifo\n", 20);
+    
+  // create fifo for server
+  if (createFifo(SERVER_FIFO_PATH) != 0) {
+    printf("Error creating fifo\n");
     return 1;
   }
-
+  // open fifo for client
   int fifo_fd = openFifo(SERVER_FIFO_PATH, O_RDONLY);
-  // int fifo_fd_mock = openFifo(SERVER_FIFO_PATH, O_WRONLY);
   if (fifo_fd < 0) {
-    write(2, "Error opening fifo\n", 19);
+    printf("Error opening fifo\n");
     return 1;
   }
-
+  
   int fds_read_server[2];
   pipe(fds_read_server);
-
+  
   // Start reader process
   if (fork() == 0) {
+    // close unused pipe end
     close(fds_read_server[0]);
-
+    
+    // read parameters
     int read_bytes = 0;
     char buffer[256];
 
-    while (1) {
+    int loop = 1;
+    while (loop) {
       if ((read_bytes = read(fifo_fd, buffer, sizeof(buffer))) > 0) {
-        write(1, "-- Received request --\n", 24);
+        write(1, "\n-- Received request --\n", 24);
         write(fds_read_server[1], buffer, read_bytes);
+        // close
+        if(strncmp(buffer, "-e", 2) == 0) {
+          loop = 0;
+          write(1, "filho vai fechar\n", 18);
+        }
       }
     }
+    write(1, "filho fechou\n", 14);
+    close(fifo_fd);
+    close(fds_read_server[1]);
+
+    _exit(0);
   } else {
-      close(fds_read_server[1]);
-
-      int bytes_read = 0;
-      char buffer[256];
-      while (1) {
-          if ((bytes_read = read(fds_read_server[0], buffer, sizeof(buffer))) > 0) {
-            write(1, buffer, bytes_read);
-          }
+    close(fds_read_server[1]);
+    
+    GHashTable *data = g_hash_table_new(g_int_hash, g_int_equal);
+    
+    int bytes_read = 0;
+    char buffer[256];
+    int loop = 1;
+    while (loop) {
+      if ((bytes_read = read(fds_read_server[0], buffer, sizeof(buffer))) > 0) {
+        write(1, buffer, bytes_read);
+        if(strncmp(buffer, "-e", 2) == 0) {
+          printf("Exiting server\n");
+          loop = 0;
+        }
       }
+    }
+    
+    g_hash_table_destroy(data);
+    close(fds_read_server[0]);
   }
-
-  g_hash_table_destroy(data);
-
+  
+  wait(NULL);
+  
+  // close fifo
+  close(fifo_fd);
+  if(unlink(SERVER_FIFO_PATH) < 0){
+    printf("Error unlinking fifo\n");
+    return 1;
+  }
   return 0;
 }
 
@@ -76,13 +102,13 @@ int input_file(char *base_path) {
   write(1, "Enter file name:\n", 18);
   char filename[64] = {0};
   read(0, filename, sizeof(filename));
-
+  
   char *newline = strchr(filename, '\n');
   if (newline) *newline = '\0';
 
   char filepath[256];
   snprintf(filepath, sizeof(filepath), "%s/%s", base_path, filename);
-
+  
   return open_file(filepath);
 }
 
