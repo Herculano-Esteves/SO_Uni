@@ -11,7 +11,7 @@
 
 int main(int argc, char *argv[]) {
   if (argc < 3) {
-    write(1, "Usage: dserver <document_folder> <cache_size_in_Kb>\n", 47);
+    write(1, "Usage: dserver <document_folder> <cache_size>\n", 47);
     return 1;
   }
 
@@ -44,23 +44,36 @@ int main(int argc, char *argv[]) {
     // close unused pipe end
     close(fds_read_server[0]);
     
-    // read parameters
+    // read and loop parameters
     int read_bytes = 0;
-    char buffer[256];
-
     int loop = 1;
     while (loop) {
-      if ((read_bytes = read(fifo_fd, buffer, sizeof(buffer))) > 0) {
+
+      Mensage input;
+      if ((read_bytes = read(fifo_fd, &input, sizeof(Mensage))) == sizeof(Mensage)) {
+
         write(1, "\n-- Received request --\n", 24);
-        write(fds_read_server[1], buffer, read_bytes);
-        // close
-        if(strncmp(buffer, "-e", 2) == 0) {
+        printf("PID: %d, Command: %s, Message: %s\n", input.pid, input.command, input.message);
+        // send to pipe to do
+        write(fds_read_server[1], &input, read_bytes);
+
+        // open client fifo
+        char client_fifo_name[50];
+        sprintf(client_fifo_name, CLIENT "_%d", input.pid);
+        int fd_client = openFifo(client_fifo_name, O_WRONLY);
+
+        // temporary answer to client
+        char response[4] = "ola\0";
+        write(fd_client, response, strlen(response));
+
+        // close condition
+        if(strncmp(input.command, "-f", 2) == 0) {
           loop = 0;
-          write(1, "filho vai fechar\n", 18);
         }
+        close(fd_client);
       }
     }
-    write(1, "filho fechou\n", 14);
+    write(1, "Filho fechou\n", 14);
     close(fifo_fd);
     close(fds_read_server[1]);
 
@@ -71,12 +84,12 @@ int main(int argc, char *argv[]) {
     GHashTable *data = g_hash_table_new(g_int_hash, g_int_equal);
     
     int bytes_read = 0;
-    char buffer[256];
+    Mensage input;
     int loop = 1;
     while (loop) {
-      if ((bytes_read = read(fds_read_server[0], buffer, sizeof(buffer))) > 0) {
-        write(1, buffer, bytes_read);
-        if(strncmp(buffer, "-e", 2) == 0) {
+      if ((bytes_read = read(fds_read_server[0], &input, sizeof(Mensage))) > 0) {
+        printf("PID: %d, Command: %s, Message: %s\n", input.pid, input.command, input.message);
+        if(strncmp(input.command, "-f", 2) == 0) {
           printf("Exiting server\n");
           loop = 0;
         }
