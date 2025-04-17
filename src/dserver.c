@@ -54,29 +54,19 @@ int main(int argc, char *argv[]) {
 
         write(1, "\n-- Received request --\n", 24);
         printf("PID: %d, Command: %s, Message: %s\n", input.pid, input.command, input.message);
-        // send to pipe to do
+        // send to pipe to execute
         write(fds_read_server[1], &input, read_bytes);
-
-        // open client fifo
-        char client_fifo_name[50];
-        sprintf(client_fifo_name, CLIENT "_%d", input.pid);
-        int fd_client = openFifo(client_fifo_name, O_WRONLY);
-
-        // temporary answer to client
-        char response[4] = "ola\0";
-        write(fd_client, response, strlen(response));
-
+        
         // close condition
         if(strncmp(input.command, "-f", 2) == 0) {
           loop = 0;
         }
-        close(fd_client);
       }
     }
-    write(1, "Filho fechou\n", 14);
+    write(1, "Son is shutting down\n", 14);
     close(fifo_fd);
     close(fds_read_server[1]);
-
+    
     _exit(0);
   } else {
     close(fds_read_server[1]);
@@ -89,10 +79,22 @@ int main(int argc, char *argv[]) {
     while (loop) {
       if ((bytes_read = read(fds_read_server[0], &input, sizeof(Mensage))) > 0) {
         printf("PID: %d, Command: %s, Message: %s\n", input.pid, input.command, input.message);
+        // close condition
         if(strncmp(input.command, "-f", 2) == 0) {
-          printf("Exiting server\n");
+          printf("Server is shuting down\n");
+          strcpy(input.message, "Server is shutting down");
           loop = 0;
         }
+        
+        // open client fifo
+        char client_fifo_name[50];
+        sprintf(client_fifo_name, CLIENT "_%d", input.pid);
+        int fd_client = openFifo(client_fifo_name, O_WRONLY);
+        
+        // temporary answer to client
+        write(fd_client, &input, sizeof(Mensage));
+        
+        close(fd_client);
       }
     }
     

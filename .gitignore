@@ -63,3 +63,4 @@ tmp
 .ionide
 
 compile_commands.json
+DatasetTest/Gdataset/*

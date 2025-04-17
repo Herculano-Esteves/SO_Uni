@@ -9,13 +9,12 @@
 
 
 int main(int argc, char *argv[]) {
-  if (argc < 2 || argc > 6 || strlen(argv[1]) != 2 || checkArgumentsLneght(argc, argv) > 512) {
+  if (argc < 2 || argc > 6 || strlen(argv[1]) != 2 || checkArgumentsLneght(argc, argv)) {
     write(1, "Size limit for arguments: 512\n", 31);
     write(1, "Usage: dclient -a <title> <authors> <year> <path>\n", 51);
     write(1, "Exit: dclient -f\n", 18);
     _exit(1);
   }
-  
   int pid = getpid();
   char client_fifo_name[50];
   sprintf(client_fifo_name, CLIENT "_%d", pid);
@@ -54,10 +53,9 @@ int main(int argc, char *argv[]) {
   }
 
   int loop = 1;
-  char answer[4];
   while (loop) {
-    if (read(client_fd, &answer, sizeof(answer)) > 0) {
-      write(1,answer, 4);
+    if (read(client_fd, &input, sizeof(Mensage)) > 0) {
+      printf("PID: %d, Command: %s, Message: %s\n", input.pid, input.command, input.message);
       loop = 0;
     }
   }
@@ -70,9 +68,14 @@ int main(int argc, char *argv[]) {
 }
 
 int checkArgumentsLneght(int argc, char *argv[]){
-  int length = 0;
-  for(int i = 2; i < argc; i++){
-    length += strlen(argv[i]);
+  if(argc == 2){
+    if(strlen(argv[1]) > 2) return 1;
   }
-  return length;
+  if(argc == 6){
+    if(strlen(argv[2]) > 200) return 1;
+    if(strlen(argv[3]) > 200) return 1;
+    if(strlen(argv[4]) > 4) return 1;
+    if(strlen(argv[5]) > 64) return 1;
+  }
+  return 0;
 }
