@@ -68,10 +68,9 @@ int main(int argc, char *argv[]) {
 }
 
 int checkArgumentsLneght(int argc, char *argv[]){
-  if(argc == 2){
-    if(strlen(argv[1]) > 2) return 1;
-  }
-  if(argc == 6){
+  if(argc >= 2 && strlen(argv[1]) > 2) return 1; // command size
+  if(argc == 3 && strlen(argv[2]) > 512) return 1; // third argument size
+  if(argc == 6){ // for -a requests
     if(strlen(argv[2]) > 200) return 1;
     if(strlen(argv[3]) > 200) return 1;
     if(strlen(argv[4]) > 4) return 1;
