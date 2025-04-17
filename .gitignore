@@ -61,3 +61,7 @@ tmp
 # Ignore all local history of files
 .history
 .ionide
+
+compile_commands.json
+DatasetTest/Gdataset/*
+comands.txt
