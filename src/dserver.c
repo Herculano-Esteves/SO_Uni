@@ -15,7 +15,6 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  int cache_size = atoi(argv[2]);
   
   write(1, "-- Server started --\n", 22);
   char output[256];
@@ -33,8 +32,11 @@ int main(int argc, char *argv[]) {
   int fds_read_server[2];
   pipe(fds_read_server);
   
-  // Start reader process
+  // Start reader process (dclient -> dserver/reader)
   if (fork() == 0) {
+    // close unused pipe end
+    close(fds_read_server[0]);
+
     // open fifo for client
     int fifo_fd = openFifo(SERVER_FIFO_PATH, O_RDONLY);
     if (fifo_fd < 0) {
@@ -42,16 +44,13 @@ int main(int argc, char *argv[]) {
       return 1;
     }
     
-    // close unused pipe end
-    close(fds_read_server[0]);
-    
     // read and loop parameters
     int loop = 1;
     while (loop) {
-
+      
       Message input;
       if ((read(fifo_fd, &input, sizeof(Message))) == sizeof(Message)) {
-
+        
         //write(1, "\n-- Received request --\n", 24);
         // send to pipe to execute
         write(fds_read_server[1], &input, sizeof(Message));
@@ -62,7 +61,7 @@ int main(int argc, char *argv[]) {
         }
       }
     }
-
+    
     // close fifo
     close(fifo_fd);
     if(unlink(SERVER_FIFO_PATH) < 0){
@@ -74,64 +73,75 @@ int main(int argc, char *argv[]) {
     close(fds_read_server[1]);
     
     _exit(0);
-  } else {
-    
+  }
+
+  int fds_execution_server[2];
+  pipe(fds_execution_server);
+  
+  // Start database and execution prosses (dserver/parent -> dserver/database | dserver/database -> dclient | dserver/database -> dserver/parent)
+  if(fork() == 0){
+    // close unused pipe end
+    close(fds_read_server[0]);
+    close(fds_execution_server[1]);
+
+    int cache_size = atoi(argv[2]);
     GHashTable *data = g_hash_table_new(g_int_hash, g_int_equal);
+
     long int index = 1;
-    GArray* query = createQuery();
-    
-    Message input;
     int loop = 1;
-    int finished_queries = 1;
-    while (loop) {
-      if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
-        if(input.state != STATE_START) {
-          // query conditions
-          if(input.state == STATE_DONE) finished_queries = 1;
-
-          // close condition
-          if(input.state == STATE_CLOSE) {
-            printf("Server is shuting down\n");
-            strcpy(input.title, "Server is shutting down");
-            loop = 0;
-          }
-          if(fork() == 0){
-            // open client fifo
-            char client_fifo_name[50];
-            sprintf(client_fifo_name, CLIENT "_%d", input.pid);
-            int fd_client = openFifo(client_fifo_name, O_WRONLY);
-            
-            // temporary answer to client
-            write(fd_client, &input, sizeof(Message));
-            
-            close(fd_client);
-            _exit(0);
-          }
-        } else {
-          //printf("Adicionado a query: PID: %d, Command: %s\n", input.pid, input.command);
-
-          // add to query
-          addToQuery(query,input);
+    while(loop){
+      Message input;
+      if ((read(fds_execution_server[0], &input, sizeof(Message))) > 0){
+        if(input.state == STATE_CLOSE) {
+          strcpy(input.title, "Server is shutting down");
+          loop = 0;
         }
-      }
-      
-      if(query->len > 0 && loop){
-        finished_queries = 0;
-        printf("QUERIES a ir fazer: %d\n",query->len);
-        if(fork() == 0){
-          close(fds_read_server[0]);
-          executeQueries(query, fds_read_server[1]);
-          close(fds_read_server[1]);
-          _exit(0);
-        }
-        clearQuery(query);
+        // open client fifo
+        char client_fifo_name[50];
+        sprintf(client_fifo_name, CLIENT "_%d", input.pid);
+        int fd_client = openFifo(client_fifo_name, O_WRONLY);
+        
+        // temporary answer to client
+        write(fd_client, &input, sizeof(Message));
+        
+        close(fd_client);
       }
     }
     
     g_hash_table_destroy(data);
-    close(fds_read_server[1]);
-    close(fds_read_server[0]);
+    _exit(0);
   }
+  // parent process
+  // close unused pipe end
+  close(fds_read_server[1]);
+  close(fds_execution_server[0]);
+    
+  GArray* query = createQuery();
+  
+  Message input;
+  int loop = 1;
+  int finished_queries = 1;
+  while (loop) {
+    if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
+      if(input.state == STATE_CLOSE) {
+        printf("Server is shuting down\n");
+        loop = 0;
+      }
+      printf("Adicionado a query: PID: %d, Command: %s\n", input.pid, input.command);
+      // add to query
+      addToQuery(query,input);
+    }
+    
+    if(query->len > 0){
+      printf("QUERIES a ir fazer: %d\n",query->len);
+      write(fds_execution_server[1], &input, sizeof(Message));
+      clearQuery(query);
+    }
+  }
+  
+  close(fds_read_server[1]);
+  close(fds_execution_server[1]);
+  close(fds_read_server[0]);
   
   wait(NULL);
   
