@@ -20,17 +20,20 @@ int main(int argc, char *argv[]) {
   sprintf(client_fifo_name, CLIENT "_%d", pid);
   if(createFifo(client_fifo_name) < 0) _exit(1);
 
-  Mensage input;
+  Message input;
 
+  input.state = STATE_START;
   input.pid = pid;
   snprintf(input.command, sizeof(input.command), "%s", argv[1]);
-  input.message[0] = '\0';
-  for(int i = 2; i < argc; i++) {
-    strncat(input.message, argv[i], sizeof(input.message) - strlen(input.message) - 1);
-    if (i < argc - 1) {
-        strncat(input.message, " ", sizeof(input.message) - strlen(input.message) - 1);
+  if(argc > 2){
+    snprintf(input.title, sizeof(input.title), "%s", argv[2]);
+    if(argc > 3){
+      snprintf(input.authors, sizeof(input.authors), "%s", argv[3]);
+      snprintf(input.year, sizeof(input.year), "%s", argv[4]);
+      snprintf(input.path, sizeof(input.path), "%s", argv[5]);
     }
   }
+
   
   // fifo to send the message
   int server_fd = openFifo(SERVER_FIFO_PATH, O_WRONLY);
@@ -41,7 +44,7 @@ int main(int argc, char *argv[]) {
 
   // send message to server
   write(1, "-- Client started --\n", 22);
-  write(server_fd, &input, sizeof(Mensage));
+  write(server_fd, &input, sizeof(Message));
   close(server_fd);
 
 
@@ -54,8 +57,8 @@ int main(int argc, char *argv[]) {
 
   int loop = 1;
   while (loop) {
-    if (read(client_fd, &input, sizeof(Mensage)) > 0) {
-      printf("PID: %d, Command: %s, Message: %s\n", input.pid, input.command, input.message);
+    if (read(client_fd, &input, sizeof(Message)) > 0) {
+      printf("PID: %d\n""Command: %s\n""Title: %s\n""Authors: %s\n""Year: %s\n""Path: %s\n",input.pid,input.command,input.title,input.authors,input.year,input.path);
       loop = 0;
     }
   }
