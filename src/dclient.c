@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
 
   Message input;
 
-  input.state = STATE_START;
+  input.state = STATE_NONE;
   input.pid = pid;
   snprintf(input.command, sizeof(input.command), "%s", argv[1]);
   if(strncmp(input.command, "-f", 2) == 0) {

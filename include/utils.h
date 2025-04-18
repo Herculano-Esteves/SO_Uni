@@ -8,10 +8,11 @@
 #define CLIENT "tmp/client_fifo"
 
 typedef enum {
-    STATE_START,
-    STATE_DOING,
-    STATE_DONE,
-    STATE_CLOSE
+    STATE_NONE,
+    STATE_CLOSE,
+    STATE_EMPTY_PROCESS,
+    STATE_MORE,
+    STATE_LAST
 } TaskState;
 
 typedef struct {
@@ -36,8 +37,6 @@ void addToQuery(GArray *query, Message input);
 int removeFromQuery(GArray *query, int pid);
 
 void clearQuery(GArray *query);
-
-void executeQueries(GArray *query, int answerToClient);
 
 Message getFirstQuery(GArray *query);
 
