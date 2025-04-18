@@ -1,0 +1,44 @@
+#ifndef FILE_H
+#define FILE_H
+
+#include "utils.h"
+
+#define FILE_MAX_WRITE 100
+
+typedef struct {
+  int index;
+  char title[201];
+  char authors[201];
+  char year[5];
+  char path[65];
+} MetaInfo;
+
+typedef struct {
+  int ocupied;
+  int index[FILE_MAX_WRITE];
+} FileInfo;
+
+MetaInfo initMetaInfo();
+
+FileInfo initFileInfo();
+
+void add_MetaInfo_to_file(int index, Message *input_execute);
+
+void remove_MetaInfo_to_file(int index);
+
+char* metainfo_to_string(const MetaInfo *info);
+
+char* fileinfo_to_string(const FileInfo *info);
+
+int fill_metainfo(MetaInfo *info, int index, const char *title, const char *authors,
+  const char *year, const char *path);
+
+int write_MetaInfo_to_file(const char *filename, MetaInfo *data, int pos);
+
+int read_MetaInfo_from_file(const char *filename, MetaInfo *data, int pos);
+
+int write_FileInfo_to_file(const char *filename, FileInfo *data);
+
+int read_FileInfo_from_file(const char *filename, FileInfo *data);
+
+#endif  // FILE_H
