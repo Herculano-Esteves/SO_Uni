@@ -25,6 +25,9 @@ int main(int argc, char *argv[]) {
   input.state = STATE_START;
   input.pid = pid;
   snprintf(input.command, sizeof(input.command), "%s", argv[1]);
+  if(strncmp(input.command, "-f", 2) == 0) {
+    input.state = STATE_CLOSE;
+  }
   if(argc > 2){
     snprintf(input.title, sizeof(input.title), "%s", argv[2]);
     if(argc > 3){

@@ -10,7 +10,8 @@
 typedef enum {
     STATE_START,
     STATE_DOING,
-    STATE_DONE
+    STATE_DONE,
+    STATE_CLOSE
 } TaskState;
 
 typedef struct {

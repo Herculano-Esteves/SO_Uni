@@ -61,8 +61,13 @@ Message getFirstQuery(GArray *query){
 void executeQueries(GArray *query, int answerToClient){
   while(query->len > 0){
     Message inputToWork = getFirstQuery(query);
-    if(query->len == 0) inputToWork.state = STATE_DONE;
-    else inputToWork.state = STATE_DOING;
+    if(strncmp(inputToWork.command, "-f", 2) == 0) {
+      inputToWork.state = STATE_CLOSE;
+    } else {
+      if(query->len == 0){
+        inputToWork.state = STATE_DONE;
+      } else inputToWork.state = STATE_DOING;
+    }
     write(answerToClient, &inputToWork, sizeof(Message));
   }
 }

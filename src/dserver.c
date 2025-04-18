@@ -23,16 +23,10 @@ int main(int argc, char *argv[]) {
   write(1, output, strlen(output));
   snprintf(output, 256, "[INFO] Cache size: %s\n", argv[2]);
   write(1, output, strlen(output));
-    
+  
   // create fifo for server
   if (createFifo(SERVER_FIFO_PATH) != 0) {
     printf("Error creating fifo\n");
-    return 1;
-  }
-  // open fifo for client
-  int fifo_fd = openFifo(SERVER_FIFO_PATH, O_RDONLY);
-  if (fifo_fd < 0) {
-    printf("Error opening fifo\n");
     return 1;
   }
   
@@ -41,7 +35,13 @@ int main(int argc, char *argv[]) {
   
   // Start reader process
   if (fork() == 0) {
-
+    // open fifo for client
+    int fifo_fd = openFifo(SERVER_FIFO_PATH, O_RDONLY);
+    if (fifo_fd < 0) {
+      printf("Error opening fifo\n");
+      return 1;
+    }
+    
     // close unused pipe end
     close(fds_read_server[0]);
     
@@ -52,17 +52,24 @@ int main(int argc, char *argv[]) {
       Message input;
       if ((read(fifo_fd, &input, sizeof(Message))) == sizeof(Message)) {
 
-        write(1, "\n-- Received request --\n", 24);
+        //write(1, "\n-- Received request --\n", 24);
         // send to pipe to execute
         write(fds_read_server[1], &input, sizeof(Message));
         
         // close condition
-        if(strncmp(input.command, "-f", 2) == 0) {
+        if(input.state == STATE_CLOSE) {
           loop = 0;
         }
       }
     }
-    write(1, "Son is shutting down\n", 14);
+
+    // close fifo
+    close(fifo_fd);
+    if(unlink(SERVER_FIFO_PATH) < 0){
+      printf("Error unlinking fifo\n");
+      return 1;
+    }
+    write(1, "Son is shutting down\n", 22);
     close(fifo_fd);
     close(fds_read_server[1]);
     
@@ -78,34 +85,37 @@ int main(int argc, char *argv[]) {
     int finished_queries = 1;
     while (loop) {
       if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
-        printf("QUERIES do read: %d\n",query->len);
-        if(input.state == STATE_DONE || input.state == STATE_DOING){
+        if(input.state != STATE_START) {
+          // query conditions
+          if(input.state == STATE_DONE) finished_queries = 1;
+
           // close condition
-          if(strncmp(input.command, "-f", 2) == 0) {
+          if(input.state == STATE_CLOSE) {
             printf("Server is shuting down\n");
             strcpy(input.title, "Server is shutting down");
             loop = 0;
           }
-          
-          // open client fifo
-          char client_fifo_name[50];
-          sprintf(client_fifo_name, CLIENT "_%d", input.pid);
-          int fd_client = openFifo(client_fifo_name, O_WRONLY);
-          
-          // temporary answer to client
-          write(fd_client, &input, sizeof(Message));
-          
-          if(input.state == STATE_DONE) finished_queries = 1;
-          close(fd_client);
+          if(fork() == 0){
+            // open client fifo
+            char client_fifo_name[50];
+            sprintf(client_fifo_name, CLIENT "_%d", input.pid);
+            int fd_client = openFifo(client_fifo_name, O_WRONLY);
+            
+            // temporary answer to client
+            write(fd_client, &input, sizeof(Message));
+            
+            close(fd_client);
+            _exit(0);
+          }
         } else {
-          printf("Adicionado a query: PID: %d, Command: %s\n", input.pid, input.command);
+          //printf("Adicionado a query: PID: %d, Command: %s\n", input.pid, input.command);
 
           // add to query
           addToQuery(query,input);
         }
       }
       
-      if(query->len > 0 && loop && finished_queries){
+      if(query->len > 0 && loop){
         finished_queries = 0;
         printf("QUERIES a ir fazer: %d\n",query->len);
         if(fork() == 0){
@@ -125,12 +135,6 @@ int main(int argc, char *argv[]) {
   
   wait(NULL);
   
-  // close fifo
-  close(fifo_fd);
-  if(unlink(SERVER_FIFO_PATH) < 0){
-    printf("Error unlinking fifo\n");
-    return 1;
-  }
   return 0;
 }
 
