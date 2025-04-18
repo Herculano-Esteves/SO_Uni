@@ -165,11 +165,12 @@ int main(int argc, char *argv[]) {
   // close unused pipe end
   close(fds_read_server[1]);
   close(fds_execution_server[0]);
+  fcntl(fds_read_server[0], F_SETFL, O_NONBLOCK);
     
   GArray* query = createQuery();
   
   int loop = 1;
-  int querie_control = 1;
+  int query_control = 1;
   while (loop) {
     // INPUTS
     Message input;
@@ -179,7 +180,7 @@ int main(int argc, char *argv[]) {
         loop = 0;
       }
       if(input.state == STATE_EMPTY_PROCESS){
-        querie_control = 1;
+        query_control = 1;
       } else {
         printf("Adicionado a query: PID: %d, Command: %s\n", input.pid, input.command);
         // add to query
@@ -188,8 +189,8 @@ int main(int argc, char *argv[]) {
     }
 
     // QUERIES
-    if(query->len > 0 && querie_control) {
-      querie_control = 0;
+    if(query->len > 0 && query_control) {
+      query_control = 0;
       printf("QUERIES a ir fazer: %d\n",query->len);
       for(int i = 0; i < query->len; i++){
         Message input_execute = g_array_index(query, Message, i);
