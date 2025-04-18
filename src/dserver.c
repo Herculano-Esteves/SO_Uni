@@ -47,7 +47,7 @@ int main(int argc, char *argv[]) {
     // read and loop parameters
     int loop = 1;
     while (loop) {
-      Message input;
+      Message input = {0};
       if ((read(fifo_fd, &input, sizeof(Message))) == sizeof(Message)) {
         
         //write(1, "\n-- Received request --\n", 24);
@@ -89,13 +89,32 @@ int main(int argc, char *argv[]) {
     int index = 1;
     int loop = 1;
     while(loop){
+      
       GArray* query = createQuery();
 
-      Message input;
+      Message input = {0};
       input.state = STATE_MORE;
       while(input.state == STATE_MORE){
         if ((read(fds_execution_server[0], &input, sizeof(Message))) > 0){
           addToQuery(query,input);
+          char buffer[1024];
+int len = snprintf(buffer, sizeof(buffer),
+    "PID: %d\n"
+    "Command: %s\n"
+    "Title: %s\n"
+    "Authors: %s\n"
+    "Year: %s\n"
+    "Path: %s\n",
+    input.pid,
+    input.command,
+    input.title,
+    input.authors,
+    input.year,
+    input.path
+);
+
+// write to stdout
+write(STDOUT_FILENO, buffer, len);
         }
         if(input.state == STATE_CLOSE) {
           strcpy(input.title, "Server is shutting down");
@@ -125,7 +144,11 @@ int main(int argc, char *argv[]) {
             if (g_hash_table_contains(data,key_ptr)) {
               Message *temp = g_hash_table_lookup(data, key_ptr);
               strcpy(input_execute.title, temp->title);
+              strcpy(input_execute.authors, temp->authors);
+              strcpy(input_execute.year, temp->year);
+              strcpy(input_execute.path, temp->path);
             } else strcpy(input_execute.title, "Cache is empty");
+            g_free(key_ptr);
           }
         }
         if (strncmp(input_execute.command, "-d", 2) == 0){
@@ -140,6 +163,24 @@ int main(int argc, char *argv[]) {
             } else strcpy(input_execute.title, "Cache is empty");
           }
         }
+        if(strncmp(input_execute.command, "-l", 2) == 0){
+          if (input_execute.title[0] == '\0') {
+            strcpy(input_execute.title, "no key");
+          } else {
+            int *key_ptr = g_new(int, 1);
+            *key_ptr = atoi(input_execute.title);
+            if (g_hash_table_contains(data,key_ptr)) {
+              Message *temp = g_hash_table_lookup(data, key_ptr);
+              char str1[400];
+              snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+              int count = count_lines_with_word_exec(input_execute.authors,str1);
+              char logbuf[20];
+              snprintf(logbuf, sizeof(logbuf), "%d", count);
+              strcpy(input_execute.title, logbuf);
+            } else strcpy(input_execute.title, "Cache is empty");
+            g_free(key_ptr);
+          }
+        }
         
         // open client fifo
         char client_fifo_name[50];
@@ -151,7 +192,7 @@ int main(int argc, char *argv[]) {
         
         close(fd_client);
       }
-      Message input_empty;
+      Message input_empty = {0};
       input_empty.state = STATE_EMPTY_PROCESS;
       write(fds_read_server[1], &input_empty, sizeof(Message));
     }
@@ -168,12 +209,15 @@ int main(int argc, char *argv[]) {
   fcntl(fds_read_server[0], F_SETFL, O_NONBLOCK);
     
   GArray* query = createQuery();
+
+  int number = count_lines_with_word_exec("PEDROESTEVES","/home/peter/Documents/uni/SO/projeto/SO/DatasetTest/Gdataset/Gdataset/5.txt");
+  printf("NUMERO: %d\n",number);
   
   int loop = 1;
   int query_control = 1;
   while (loop) {
     // INPUTS
-    Message input;
+    Message input = {0};
     if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
       if(input.state == STATE_CLOSE) {
         printf("Server is shuting down\n");

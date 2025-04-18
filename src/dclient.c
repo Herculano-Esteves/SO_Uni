@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
   sprintf(client_fifo_name, CLIENT "_%d", pid);
   if(createFifo(client_fifo_name) < 0) _exit(1);
 
-  Message input;
+  Message input = {0};
 
   input.state = STATE_NONE;
   input.pid = pid;

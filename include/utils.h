@@ -17,10 +17,10 @@ typedef enum {
 
 typedef struct {
     char command[3];
-    char title[200];
-    char authors[200];
-    char year[4];
-    char path[64];
+    char title[201];
+    char authors[201];
+    char year[5];
+    char path[65];
     int pid;
     TaskState state;
 } Message;
@@ -41,5 +41,7 @@ void clearQuery(GArray *query);
 Message getFirstQuery(GArray *query);
 
 Message doQuery(Message msg);
+
+int count_lines_with_word_exec(const char *word, const char *filename);
 
 #endif  // UTILS_H
