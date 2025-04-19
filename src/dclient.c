@@ -32,8 +32,10 @@ int main(int argc, char *argv[]) {
     snprintf(input.title, sizeof(input.title), "%s", argv[2]);
     if(argc > 3){
       snprintf(input.authors, sizeof(input.authors), "%s", argv[3]);
-      snprintf(input.year, sizeof(input.year), "%s", argv[4]);
-      snprintf(input.path, sizeof(input.path), "%s", argv[5]);
+      if(argc > 4){
+        snprintf(input.year, sizeof(input.year), "%s", argv[4]);
+        snprintf(input.path, sizeof(input.path), "%s", argv[5]);
+      }
     }
   }
 

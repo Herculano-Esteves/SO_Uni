@@ -98,7 +98,7 @@ int count_lines_with_word_exec(const char *word, const char *filename) {
   pid_t pid2 = fork(); // wc
   if (pid2 == 0) {
       dup2(grep_to_wc[0], STDIN_FILENO);
-      dup2(wc_to_parent[1], STDOUT_FILENO); 
+      dup2(wc_to_parent[1], STDOUT_FILENO);
       close(grep_to_wc[0]);
       close(grep_to_wc[1]);
 

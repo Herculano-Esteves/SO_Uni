@@ -84,7 +84,9 @@ int main(int argc, char *argv[]) {
     close(fds_execution_server[1]);
 
     int cache_size = atoi(argv[2]);
-    GHashTable *data = g_hash_table_new(g_int_hash, g_int_equal);
+    GHashTable *data = g_hash_table_new_full(g_int_hash, g_int_equal, g_free, g_free);
+    GArray *cache_keys = g_array_new(FALSE, FALSE, sizeof(CachePriority));
+
 
     int index = 1;
     int loop = 1;
@@ -97,24 +99,6 @@ int main(int argc, char *argv[]) {
       while(input.state == STATE_MORE){
         if ((read(fds_execution_server[0], &input, sizeof(Message))) > 0){
           addToQuery(query,input);
-          char buffer[1024];
-int len = snprintf(buffer, sizeof(buffer),
-    "PID: %d\n"
-    "Command: %s\n"
-    "Title: %s\n"
-    "Authors: %s\n"
-    "Year: %s\n"
-    "Path: %s\n",
-    input.pid,
-    input.command,
-    input.title,
-    input.authors,
-    input.year,
-    input.path
-);
-
-// write to stdout
-write(STDOUT_FILENO, buffer, len);
         }
         if(input.state == STATE_CLOSE) {
           strcpy(input.title, "Server is shutting down");
@@ -131,13 +115,18 @@ write(STDOUT_FILENO, buffer, len);
           int *key_ptr = g_new(int, 1);
           *key_ptr = index;
           g_hash_table_insert(data, key_ptr, new_msg);
+          // adds to cache keys
+          CachePriority cache;
+          cache.key = index;
+          g_array_append_val(cache_keys, cache);
+
           char logbuf[5];
           snprintf(logbuf, sizeof(logbuf), "%d", index++);
           strcpy(input_execute.title, logbuf);
         }
         if (strncmp(input_execute.command, "-c", 2) == 0){
           if (input_execute.title[0] == '\0') {
-            strcpy(input_execute.title, "Usage: dclient -c <key>\n");
+            strcpy(input_execute.title, "Usage: dclient -c <key>");
           } else {
             int *key_ptr = g_new(int, 1);
             *key_ptr = atoi(input_execute.title);
@@ -153,20 +142,29 @@ write(STDOUT_FILENO, buffer, len);
         }
         if (strncmp(input_execute.command, "-d", 2) == 0){
           if (input_execute.title[0] == '\0') {
-            strcpy(input_execute.title, "Usage: dclient -d <key>\n");
+            strcpy(input_execute.title, "Usage: dclient -d <key>");
           } else {
             int *key_ptr = g_new(int, 1);
             *key_ptr = atoi(input_execute.title);
             if (g_hash_table_contains(data,key_ptr)) {
               g_hash_table_remove(data, key_ptr);
+
+              // remove from cache keys
+              for (int i = 0; i < cache_keys->len; i++) {
+                CachePriority item = g_array_index(cache_keys, CachePriority, i);
+                if (item.key == *key_ptr) {
+                    g_array_remove_index(cache_keys, i);
+                    break;
+                }
+              }
+
               strcpy(input_execute.title, "Was removed");
             } else strcpy(input_execute.title, "Cache is empty");
           }
         }
         if(strncmp(input_execute.command, "-l", 2) == 0){
           if (input_execute.title[0] == '\0' || input_execute.authors[0] == '\0') {
-            strcpy(input_execute.title, "Usage: dclient -l <key_not_zero> <word>\n");
-            write(1, "ola", strlen("ola"));
+            strcpy(input_execute.title, "Usage: dclient -l <key_not_zero> <word>");
           } else {
             int *key_ptr = g_new(int, 1);
             *key_ptr = atoi(input_execute.title);
@@ -174,8 +172,6 @@ write(STDOUT_FILENO, buffer, len);
               Message *temp = g_hash_table_lookup(data, key_ptr);
               char str1[300];
               snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
-              write(1, str1, strlen(str1));
-              write(1, input_execute.authors, strlen(input_execute.authors));
               int count = count_lines_with_word_exec(input_execute.authors,str1);
               char logbuf[20];
               snprintf(logbuf, sizeof(logbuf), "%d", count);
@@ -184,6 +180,35 @@ write(STDOUT_FILENO, buffer, len);
             } else if(*key_ptr != 0) strcpy(input_execute.title, "Cache is empty");
             else strcpy(input_execute.title, "Key is invalid");
             g_free(key_ptr);
+          }
+        }
+        if(strncmp(input_execute.command, "-s", 2) == 0){
+          if (input_execute.title[0] == '\0') {
+            strcpy(input_execute.title, "Usage: dclient -s <word>");
+          } else {
+            int count_files = 0;
+
+            for (int i = 0; i < cache_keys->len; i++) {
+              CachePriority cache = g_array_index(cache_keys, CachePriority, i);
+              
+              if (g_hash_table_contains(data, &(cache.key))) {
+                Message *temp = g_hash_table_lookup(data, &(cache.key));
+                
+                if (temp != NULL) {
+                  char str1[300];
+                  snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+                  
+                  int count = count_lines_with_word_exec(input_execute.authors, str1);
+                  if (count > 0) {
+                      count_files++;
+                  }
+                }
+              }
+            }
+            char buf[50];
+            int len = snprintf(buf, sizeof(buf), "Count: %d", count_files);
+            strcpy(input_execute.title, buf);
+            write(STDOUT_FILENO, buf, len);
           }
         }
         
@@ -204,6 +229,7 @@ write(STDOUT_FILENO, buffer, len);
     close(fds_read_server[1]);
     close(fds_execution_server[0]);
     g_hash_table_destroy(data);
+    g_array_free(cache_keys, TRUE);
     _exit(0);
   }
 
@@ -211,12 +237,8 @@ write(STDOUT_FILENO, buffer, len);
   // close unused pipe end
   close(fds_read_server[1]);
   close(fds_execution_server[0]);
-  fcntl(fds_read_server[0], F_SETFL, O_NONBLOCK);
     
   GArray* query = createQuery();
-
-  int number = count_lines_with_word_exec("PEDROESTEVES","/home/peter/Documents/uni/SO/projeto/SO/DatasetTest/Gdataset/Gdataset/995.txt");
-  printf("NUMERO: %d\n",number);
   
   int loop = 1;
   int query_control = 1;
