@@ -30,6 +30,19 @@ int openFifo(const char *path, const int mode) {
   return fd;
 }
 
+Message initMessage(){
+  Message msg = {
+    .command = "",
+    .title = "",
+    .authors = "",
+    .year = "",
+    .path = "",
+    .pid = 0,
+    .state = STATE_NONE
+  };
+  return msg;
+}
+
 GArray* createQuery(){
   GArray *query = g_array_new(FALSE, FALSE, sizeof(Message));
   return query;

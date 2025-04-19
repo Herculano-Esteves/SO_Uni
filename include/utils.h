@@ -17,7 +17,7 @@ typedef enum {
 
 typedef struct {
     char command[3];
-    char title[201];
+    char title[201]; // will be used as input but also the line of output
     char authors[201];
     char year[5];
     char path[65];
@@ -29,6 +29,8 @@ typedef struct {
 int createFifo(const char *path);
 
 int openFifo(const char *path, const int mode);
+
+Message initMessage();
 
 GArray* createQuery();
 
