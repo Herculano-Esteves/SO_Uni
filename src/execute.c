@@ -9,6 +9,7 @@
 #include "utils.h"
 
 void executeProgram(char *argv[], int fds_execution_server, int fds_read_server){
+  printf("PID: %d\n", getpid());
   int cache_size = atoi(argv[2]);
   GHashTable *data = g_hash_table_new_full(g_int_hash, g_int_equal, g_free, g_free);
   GArray *cache_keys = g_array_new(FALSE, FALSE, sizeof(CachePriority));

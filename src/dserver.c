@@ -30,16 +30,20 @@ int main(int argc, char *argv[]) {
     printf("Error creating fifo\n");
     return 1;
   }
+
+  int pid_read, pid_execute;
   
   int fds_read_server[2];
   pipe(fds_read_server);
   
   // Start reader process (dclient -> dserver/reader)
-  if (fork() == 0) {
+  pid_read = fork();
+  if (pid_read == 0) {
     // close unused pipe end
     close(fds_read_server[0]);
     readProgram(fds_read_server[1]);
     close(fds_read_server[1]);
+    write(1, "Read is shutting down\n", 23);
     _exit(0);
   }
 
@@ -47,13 +51,15 @@ int main(int argc, char *argv[]) {
   pipe(fds_execution_server);
   
   // Start database and execution prosses (dserver/parent -> dserver/database | dserver/database -> dclient | dserver/database -> dserver/parent)
-  if(fork() == 0){
+  pid_execute = fork();
+  if(pid_execute == 0){
     // close unused pipe end
     close(fds_read_server[0]);
     close(fds_execution_server[1]);
     executeProgram(argv, fds_execution_server[0], fds_read_server[1]);
     close(fds_read_server[1]);
     close(fds_execution_server[0]);
+    write(1, "Execute is shutting down\n", 26);
     _exit(0);
   }
 
@@ -71,7 +77,6 @@ int main(int argc, char *argv[]) {
     Message input = initMessage();
     if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
       if(input.state == STATE_CLOSE) {
-        printf("Server is shuting down\n");
         loop = 0;
       }
       if(input.state == STATE_EMPTY_PROCESS){
@@ -101,9 +106,10 @@ int main(int argc, char *argv[]) {
   close(fds_execution_server[1]);
   close(fds_read_server[0]);
   
-  wait(NULL);
-  wait(NULL);
-  
+  waitpid(pid_execute, NULL, 0);
+  waitpid(pid_read, NULL, 0);
+
+  write(1, "Dserver is shutting down\n", 26);
   return 0;
 }
 

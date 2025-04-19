@@ -39,6 +39,5 @@ void readProgram(int fds_read_server){
     write(1, "Error unlinking fifo\n", 22);
     _exit(1);
   }
-  write(1, "Son is shutting down\n", 22);
   close(fifo_fd);
 }
