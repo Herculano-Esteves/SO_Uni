@@ -138,9 +138,32 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
 
           // temporary answer to client
           char *mensagem_temp = garray_to_string(numbers);
+          char *original_pointer = mensagem_temp;
           write(1,mensagem_temp, strlen(mensagem_temp));
+          output_needed = 0;
+          Message new;
+          size_t len = strlen(mensagem_temp);
+          size_t written = 0;
+      
+          while (written < len) {
+            new = initMessage();
+            new.state = STATE_MORE;
+            size_t to_write;
+            if (len - written > 200) {
+                to_write = 200;
+            } else {
+                to_write = len - written;
+                new.state = STATE_LAST;
+                output_needed = 0;
+            }
+            strncpy(new.title, mensagem_temp + written, to_write);
+            new.title[to_write] = '\0';
+            write(fd_client, &new, sizeof(Message));
+            written += to_write;
+          }
 
           close(fd_client);
+          free(original_pointer);
         }
       }
       if(output_needed){
@@ -169,7 +192,7 @@ char* garray_to_string(GArray* array) {
   for (guint i = 0; i < array->len; i++) {
       len += snprintf(NULL, 0, "%d", g_array_index(array, int, i));  // Get the length of each integer as a string
       if (i < array->len - 1) {
-          len += 1;  // Account for the comma and space between numbers
+          len += 2;  // Account for the comma and space between numbers
       }
   }
 
