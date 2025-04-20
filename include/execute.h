@@ -10,7 +10,7 @@ char* garray_to_string(GArray* array);
 
 void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_keys);
 
-void task_c(Message *input_execute, GHashTable *data);
+void task_c(Message *input_execute, GHashTable *data, GArray *cache_keys);
 
 void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys);
 

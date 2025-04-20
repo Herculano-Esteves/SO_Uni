@@ -25,12 +25,6 @@ typedef struct {
     TaskState state;
 } Message;
 
-typedef struct {
-    int key;
-    int metrict;
-} CachePriority;
-
-
 int createFifo(const char *path);
 
 int openFifo(const char *path, const int mode);
