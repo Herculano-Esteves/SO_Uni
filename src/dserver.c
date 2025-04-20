@@ -39,6 +39,7 @@ int main(int argc, char *argv[]) {
   // Start reader process (dclient -> dserver/reader)
   pid_read = fork();
   if (pid_read == 0) {
+    write(1, "Read was created\n", 18);
     // close unused pipe end
     close(fds_read_server[0]);
     readProgram(fds_read_server[1]);
@@ -53,6 +54,7 @@ int main(int argc, char *argv[]) {
   // Start database and execution prosses (dserver/parent -> dserver/database | dserver/database -> dclient | dserver/database -> dserver/parent)
   pid_execute = fork();
   if(pid_execute == 0){
+    write(1, "Execute was created\n", 21);
     // close unused pipe end
     close(fds_read_server[0]);
     close(fds_execution_server[1]);

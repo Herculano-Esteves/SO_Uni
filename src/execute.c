@@ -6,9 +6,32 @@
 #include <unistd.h>
 
 #include "sys/wait.h"
-#include "utils.h"
+#include "file.h"
 
 void executeProgram(char *argv[], int fds_execution_server, int fds_read_server){
+
+//test
+
+FileInfo file = initFileInfo();
+
+write_FileInfo_to_file("tmp/data.out", &file);
+fileinfo_to_string(&file);
+char *filetemp1 = fileinfo_to_string(&file);
+write(1,filetemp1, strlen(filetemp1));
+free(filetemp1);
+
+
+
+read_FileInfo_from_file("tmp/data.out", &file);
+filetemp1 = fileinfo_to_string(&file);
+write(1,filetemp1, strlen(filetemp1));
+free(filetemp1);
+
+
+
+//test
+
+
   printf("PID: %d\n", getpid());
   int cache_size = atoi(argv[2]);
   GHashTable *data = g_hash_table_new_full(g_int_hash, g_int_equal, g_free, g_free);
@@ -37,19 +60,8 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
       Message input_execute = g_array_index(query, Message, i);
       
       if(strncmp(input_execute.command, "-a", 2) == 0) {
-        Message *new_msg = g_new0(Message, 1);
-        *new_msg = input_execute;
-        int *key_ptr = g_new(int, 1);
-        *key_ptr = index;
-        g_hash_table_insert(data, key_ptr, new_msg);
-        // adds to cache keys
-        CachePriority cache;
-        cache.key = index;
-        g_array_append_val(cache_keys, cache);
-
-        char logbuf[5];
-        snprintf(logbuf, sizeof(logbuf), "%d", index++);
-        strcpy(input_execute.title, logbuf);
+        task_a(index, &input_execute, data, cache_keys);
+        index++;
       } else
       if (strncmp(input_execute.command, "-c", 2) == 0){
         if (input_execute.title[0] == '\0') {
@@ -68,26 +80,7 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
         }
       } else
       if (strncmp(input_execute.command, "-d", 2) == 0){
-        if (input_execute.title[0] == '\0') {
-          strcpy(input_execute.title, "Usage: dclient -d <key>");
-        } else {
-          int *key_ptr = g_new(int, 1);
-          *key_ptr = atoi(input_execute.title);
-          if (g_hash_table_contains(data,key_ptr)) {
-            g_hash_table_remove(data, key_ptr);
-
-            // remove from cache keys
-            for (int i = 0; i < cache_keys->len; i++) {
-              CachePriority item = g_array_index(cache_keys, CachePriority, i);
-              if (item.key == *key_ptr) {
-                  g_array_remove_index(cache_keys, i);
-                  break;
-              }
-            }
-
-            strcpy(input_execute.title, "Was removed");
-          } else strcpy(input_execute.title, "Cache is empty");
-        }
+        task_d(&input_execute, data, cache_keys);
       } else
       if(strncmp(input_execute.command, "-l", 2) == 0){
         if (input_execute.title[0] == '\0' || input_execute.authors[0] == '\0') {
@@ -185,6 +178,66 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
   }
   g_hash_table_destroy(data);
   g_array_free(cache_keys, TRUE);
+}
+
+
+void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_keys){
+  // alocate message
+  Message *new_msg = g_new0(Message, 1);
+  memcpy(new_msg, input_execute, sizeof(Message));
+  // alocate key
+  int *key_ptr = g_new(int, 1);
+  *key_ptr = index;
+
+  // insert in hashtable
+  g_hash_table_insert(data, key_ptr, new_msg);
+  
+  // adds to cache keys
+  CachePriority cache;
+  cache.key = index;
+  g_array_append_val(cache_keys, cache);
+
+  // write to file
+  add_MetaInfo_to_file(index, input_execute);
+
+  // test
+  MetaInfo meta = initMetaInfo();
+
+  int pos = 1;
+  while(meta.index != index && read_MetaInfo_from_file("tmp/data.out", &meta, pos++) == 0);
+  
+  char *tempChar = metainfo_to_string(&meta);
+  write(1, tempChar, strlen(tempChar));
+  // test
+  
+  char logbuf[5];
+  snprintf(logbuf, sizeof(logbuf), "%d", index);
+  strcpy(input_execute->title, logbuf);
+}
+
+void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
+  if (input_execute->title[0] == '\0') {
+    strcpy(input_execute->title, "Usage: dclient -d <key>");
+  } else {
+    int *key_ptr = g_new(int, 1);
+    *key_ptr = atoi(input_execute->title);
+    if (g_hash_table_contains(data,key_ptr)) {
+      g_hash_table_remove(data, key_ptr);
+
+      // remove from cache keys
+      for (int i = 0; i < cache_keys->len; i++) {
+        CachePriority item = g_array_index(cache_keys, CachePriority, i);
+        if (item.key == *key_ptr) {
+            g_array_remove_index(cache_keys, i);
+            break;
+        }
+      }
+
+      remove_MetaInfo_to_file(*key_ptr);
+
+      strcpy(input_execute->title, "Was removed");
+    } else strcpy(input_execute->title, "Cache is empty");
+  }
 }
 
 char* garray_to_string(GArray* array) {
