@@ -26,6 +26,8 @@ void add_MetaInfo_to_file(int index, Message *input_execute);
 
 void remove_MetaInfo_to_file(int index);
 
+MetaInfo get_metainfo_from_file(int index);
+
 char* metainfo_to_string(const MetaInfo *info);
 
 char* fileinfo_to_string(const FileInfo *info);

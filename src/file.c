@@ -82,6 +82,20 @@ void remove_MetaInfo_to_file(int index) {
   }
 }
 
+MetaInfo get_metainfo_from_file(int index){
+  MetaInfo meta = initMetaInfo();
+  FileInfo file = initFileInfo();
+
+  read_FileInfo_from_file("tmp/data.out", &file);
+
+  for(int i = 0; i < FILE_MAX_WRITE; i++){
+    if(file.index[i] == index){
+      read_MetaInfo_from_file("tmp/data.out", &meta, i+1);
+    }
+  }
+  return meta;
+}
+
 int write_MetaInfo_to_file(const char *filename, MetaInfo *data, int pos) {
   if (pos < 1) {
       write(1, "INVALID POSITION\n", 17);

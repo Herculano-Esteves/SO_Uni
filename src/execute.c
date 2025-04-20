@@ -10,30 +10,29 @@
 
 void executeProgram(char *argv[], int fds_execution_server, int fds_read_server){
 
-//test
+  //test
 
-FileInfo file = initFileInfo();
+  FileInfo file = initFileInfo();
 
-write_FileInfo_to_file("tmp/data.out", &file);
-fileinfo_to_string(&file);
-char *filetemp1 = fileinfo_to_string(&file);
-write(1,filetemp1, strlen(filetemp1));
-free(filetemp1);
-
-
-
-read_FileInfo_from_file("tmp/data.out", &file);
-filetemp1 = fileinfo_to_string(&file);
-write(1,filetemp1, strlen(filetemp1));
-free(filetemp1);
+  write_FileInfo_to_file("tmp/data.out", &file);
+  fileinfo_to_string(&file);
+  char *filetemp1 = fileinfo_to_string(&file);
+  write(1,filetemp1, strlen(filetemp1));
+  free(filetemp1);
 
 
 
-//test
+  read_FileInfo_from_file("tmp/data.out", &file);
+  filetemp1 = fileinfo_to_string(&file);
+  write(1,filetemp1, strlen(filetemp1));
+  free(filetemp1);
+
+  //test
 
 
   printf("PID: %d\n", getpid());
   int cache_size = atoi(argv[2]);
+  
   GHashTable *data = g_hash_table_new_full(g_int_hash, g_int_equal, g_free, g_free);
   GArray *cache_keys = g_array_new(FALSE, FALSE, sizeof(CachePriority));
 
@@ -48,6 +47,7 @@ free(filetemp1);
     int output_needed = 1;
     while(input.state == STATE_MORE){
       if ((read(fds_execution_server, &input, sizeof(Message))) > 0){
+
         addToQuery(query,input);
       }
       if(input.state == STATE_CLOSE) {
@@ -64,101 +64,16 @@ free(filetemp1);
         index++;
       } else
       if (strncmp(input_execute.command, "-c", 2) == 0){
-        if (input_execute.title[0] == '\0') {
-          strcpy(input_execute.title, "Usage: dclient -c <key>");
-        } else {
-          int *key_ptr = g_new(int, 1);
-          *key_ptr = atoi(input_execute.title);
-          if (g_hash_table_contains(data,key_ptr)) {
-            Message *temp = g_hash_table_lookup(data, key_ptr);
-            strcpy(input_execute.title, temp->title);
-            strcpy(input_execute.authors, temp->authors);
-            strcpy(input_execute.year, temp->year);
-            strcpy(input_execute.path, temp->path);
-          } else strcpy(input_execute.title, "Cache is empty");
-          g_free(key_ptr);
-        }
+        task_c(&input_execute, data);
       } else
       if (strncmp(input_execute.command, "-d", 2) == 0){
         task_d(&input_execute, data, cache_keys);
       } else
       if(strncmp(input_execute.command, "-l", 2) == 0){
-        if (input_execute.title[0] == '\0' || input_execute.authors[0] == '\0') {
-          strcpy(input_execute.title, "Usage: dclient -l <key_not_zero> <word>");
-        } else {
-          int *key_ptr = g_new(int, 1);
-          *key_ptr = atoi(input_execute.title);
-          if (g_hash_table_contains(data,key_ptr)) {
-            Message *temp = g_hash_table_lookup(data, key_ptr);
-            char str1[300];
-            snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
-            int count = count_lines_with_word_exec(input_execute.authors,str1);
-            char logbuf[20];
-            snprintf(logbuf, sizeof(logbuf), "%d", count);
-            write(1, logbuf, strlen(logbuf));
-            strcpy(input_execute.title, logbuf);
-          } else if(*key_ptr != 0) strcpy(input_execute.title, "Cache is empty");
-          else strcpy(input_execute.title, "Key is invalid");
-          g_free(key_ptr);
-        }
+        task_l(&input_execute, data, argv);
       } else
       if(strncmp(input_execute.command, "-s", 2) == 0){
-        if (input_execute.title[0] == '\0') {
-          strcpy(input_execute.title, "Usage: dclient -s <word>");
-        } else {
-          GArray *numbers = g_array_new(FALSE, FALSE, sizeof(int));
-
-          for (int i = 0; i < cache_keys->len; i++) {
-            CachePriority cache = g_array_index(cache_keys, CachePriority, i);
-            
-            if (g_hash_table_contains(data, &(cache.key))) {
-              Message *temp = g_hash_table_lookup(data, &(cache.key));
-              
-              if (temp != NULL) {
-                char str1[300];
-                snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
-                
-                int count = count_lines_with_word_exec(input_execute.authors, str1);
-                if (count > 0) {
-                    g_array_append_val(numbers,cache.key);
-                }
-              }
-            }
-          }
-          // open client fifo
-          char client_fifo_name[50];
-          sprintf(client_fifo_name, CLIENT "_%d", input_execute.pid);
-          int fd_client = openFifo(client_fifo_name, O_WRONLY);
-
-          // temporary answer to client
-          char *mensagem_temp = garray_to_string(numbers);
-          char *original_pointer = mensagem_temp;
-          write(1,mensagem_temp, strlen(mensagem_temp));
-          output_needed = 0;
-          Message new;
-          size_t len = strlen(mensagem_temp);
-          size_t written = 0;
-      
-          while (written < len) {
-            new = initMessage();
-            new.state = STATE_MORE;
-            size_t to_write;
-            if (len - written > 200) {
-                to_write = 200;
-            } else {
-                to_write = len - written;
-                new.state = STATE_LAST;
-                output_needed = 0;
-            }
-            strncpy(new.title, mensagem_temp + written, to_write);
-            new.title[to_write] = '\0';
-            write(fd_client, &new, sizeof(Message));
-            written += to_write;
-          }
-
-          close(fd_client);
-          free(original_pointer);
-        }
+        task_s(&input_execute, data, cache_keys, argv, &output_needed);
       }
       if(output_needed){
         // open client fifo
@@ -215,6 +130,23 @@ void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_k
   strcpy(input_execute->title, logbuf);
 }
 
+void task_c(Message *input_execute, GHashTable *data){
+  if (input_execute->title[0] == '\0') {
+    strcpy(input_execute->title, "Usage: dclient -c <key>");
+  } else {
+    int *key_ptr = g_new(int, 1);
+    *key_ptr = atoi(input_execute->title);
+    if (g_hash_table_contains(data,key_ptr)) {
+      Message *temp = g_hash_table_lookup(data, key_ptr);
+      strcpy(input_execute->title, temp->title);
+      strcpy(input_execute->authors, temp->authors);
+      strcpy(input_execute->year, temp->year);
+      strcpy(input_execute->path, temp->path);
+    } else strcpy(input_execute->title, "Cache is empty");
+    g_free(key_ptr);
+  }
+}
+
 void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -d <key>");
@@ -237,6 +169,86 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
 
       strcpy(input_execute->title, "Was removed");
     } else strcpy(input_execute->title, "Cache is empty");
+  }
+}
+
+void task_l(Message *input_execute, GHashTable *data, char *argv[]){
+  if (input_execute->title[0] == '\0' || input_execute->authors[0] == '\0') {
+    strcpy(input_execute->title, "Usage: dclient -l <key_not_zero> <word>");
+  } else {
+    int *key_ptr = g_new(int, 1);
+    *key_ptr = atoi(input_execute->title);
+    if (g_hash_table_contains(data,key_ptr)) {
+      Message *temp = g_hash_table_lookup(data, key_ptr);
+      char str1[300];
+      snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+      int count = count_lines_with_word_exec(input_execute->authors,str1);
+      char logbuf[20];
+      snprintf(logbuf, sizeof(logbuf), "%d", count);
+      write(1, logbuf, strlen(logbuf));
+      strcpy(input_execute->title, logbuf);
+    } else if(*key_ptr != 0) strcpy(input_execute->title, "Cache is empty");
+    else strcpy(input_execute->title, "Key is invalid");
+    g_free(key_ptr);
+  }
+}
+
+void task_s(Message *input_execute, GHashTable *data, GArray *cache_keys, char *argv[], int *output_needed){
+  if (input_execute->title[0] == '\0') {
+    strcpy(input_execute->title, "Usage: dclient -s <word>");
+  } else {
+    GArray *numbers = g_array_new(FALSE, FALSE, sizeof(int));
+
+    for (int i = 0; i < cache_keys->len; i++) {
+      CachePriority cache = g_array_index(cache_keys, CachePriority, i);
+      
+      if (g_hash_table_contains(data, &(cache.key))) {
+        Message *temp = g_hash_table_lookup(data, &(cache.key));
+        
+        if (temp != NULL) {
+          char str1[300];
+          snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+          
+          int count = count_lines_with_word_exec(input_execute->authors, str1);
+          if (count > 0) {
+              g_array_append_val(numbers,cache.key);
+          }
+        }
+      }
+    }
+    // open client fifo
+    char client_fifo_name[50];
+    sprintf(client_fifo_name, CLIENT "_%d", input_execute->pid);
+    int fd_client = openFifo(client_fifo_name, O_WRONLY);
+
+    // temporary answer to client
+    char *mensagem_temp = garray_to_string(numbers);
+    char *original_pointer = mensagem_temp;
+    write(1,mensagem_temp, strlen(mensagem_temp));
+    output_needed = 0;
+    Message new;
+    size_t len = strlen(mensagem_temp);
+    size_t written = 0;
+
+    while (written < len) {
+      new = initMessage();
+      new.state = STATE_MORE;
+      size_t to_write;
+      if (len - written > 200) {
+          to_write = 200;
+      } else {
+          to_write = len - written;
+          new.state = STATE_LAST;
+          output_needed = 0;
+      }
+      strncpy(new.title, mensagem_temp + written, to_write);
+      new.title[to_write] = '\0';
+      write(fd_client, &new, sizeof(Message));
+      written += to_write;
+    }
+
+    close(fd_client);
+    free(original_pointer);
   }
 }
 
