@@ -70,10 +70,10 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
         task_d(&input_execute, data, cache_keys);
       } else
       if(strncmp(input_execute.command, "-l", 2) == 0){
-        task_l(&input_execute, data, argv);
+        task_l(&input_execute, data, argv, cache_keys, cache_size);
       } else
       if(strncmp(input_execute.command, "-s", 2) == 0){
-        task_s(&input_execute, data, cache_keys, argv, &output_needed);
+        task_s(&input_execute, data, cache_keys, argv, &output_needed, cache_size, index);
       }
       if(output_needed){
         // open client fifo
@@ -120,7 +120,7 @@ void task_c(Message *input_execute, GHashTable *data, GArray *cache_keys, int ca
     strcpy(input_execute->title, "Usage: dclient -c <key>");
   } else {
     int key = atoi(input_execute->title);
-    Message *temp = get_from_database(cache_keys, data, key, cached_size);
+    Message *temp = get_from_database(cache_keys, data, key, cached_size,1);
     if (temp != NULL) {
       strcpy(input_execute->title, temp->title);
       strcpy(input_execute->authors, temp->authors);
@@ -141,13 +141,13 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
   }
 }
 
-void task_l(Message *input_execute, GHashTable *data, char *argv[]){
+void task_l(Message *input_execute, GHashTable *data, char *argv[], GArray *cache_keys, int cached_size){
   if (input_execute->title[0] == '\0' || input_execute->authors[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -l <key_not_zero> <word>");
   } else {
     int key = atoi(input_execute->title);
-    if (cache_contains(data, key)) {
-      Message *temp = get_from_cache(data, key);
+    Message *temp = get_from_database(cache_keys, data, key, cached_size,1);
+    if (temp != NULL) {
       char str1[300];
       snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
       int count = count_lines_with_word_exec(input_execute->authors,str1);
@@ -160,26 +160,21 @@ void task_l(Message *input_execute, GHashTable *data, char *argv[]){
   }
 }
 
-void task_s(Message *input_execute, GHashTable *data, GArray *cache_keys, char *argv[], int *output_needed){
+void task_s(Message *input_execute, GHashTable *data, GArray *cache_keys, char *argv[], int *output_needed, int cache_size, int index){
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -s <word>");
   } else {
     GArray *numbers = g_array_new(FALSE, FALSE, sizeof(int));
 
-    for (int i = 0; i < cache_keys->len; i++) {
-      CachePriority cache = g_array_index(cache_keys, CachePriority, i);
-      
-      if (cache_contains(data, cache.key)) {
-        Message *temp = get_from_cache(data, cache.key);
+    for (int i = 0; i < index; i++) {
+      Message *temp = get_from_database(cache_keys, data, i, cache_size, 0);
+      if (temp != NULL) {
+        char str1[300];
+        snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
         
-        if (temp != NULL) {
-          char str1[300];
-          snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
-          
-          int count = count_lines_with_word_exec(input_execute->authors, str1);
-          if (count > 0) {
-              g_array_append_val(numbers,cache.key);
-          }
+        int count = count_lines_with_word_exec(input_execute->authors, str1);
+        if (count > 0) {
+            g_array_append_val(numbers,i);
         }
       }
     }

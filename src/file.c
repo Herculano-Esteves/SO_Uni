@@ -87,7 +87,7 @@ int remove_MetaInfo_to_file(int index) {
 MetaInfo get_metainfo_from_file(const char* file_path, int index_of_file){
   MetaInfo meta = initMetaInfo();
 
-  int index_pos = get_index_from_file("tmp/data.out", index_of_file);
+  int index_pos = get_pos_from_file("tmp/data.out", index_of_file);
   if(index_pos > 0){
     read_MetaInfo_from_file("tmp/data.out", &meta, index_pos);
   }
@@ -95,7 +95,7 @@ MetaInfo get_metainfo_from_file(const char* file_path, int index_of_file){
   return meta;
 }
 
-int get_index_from_file(const char* file_path, int index){
+int get_pos_from_file(const char* file_path, int index){
   FileInfo file = initFileInfo();
   read_FileInfo_from_file(file_path, &file);
 

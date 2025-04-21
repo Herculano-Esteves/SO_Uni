@@ -26,17 +26,18 @@ Message* get_from_cache(GHashTable *table, int index){
   return temp;
 }
 
-Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache_sized){
+Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache_sized, int update_cache){
+  if(index <= 0) return NULL;
   if(cache_contains(table, index)){
     return get_from_cache(table, index);
   }
-  int pos = get_index_from_file("tmp/data.out", index);
+  int pos = get_pos_from_file("tmp/data.out", index);
   if(pos > 0){
     Message *temp = g_new0(Message, 1);
     MetaInfo meta = initMetaInfo();
     read_MetaInfo_from_file("tmp/data.out", &meta, pos);
     temp = metainfo_to_message(&meta);
-    insert_in_cache(keys, table, temp, index, cache_sized, 0);
+    if(update_cache) insert_in_cache(keys, table, temp, index, cache_sized, 0);
     return temp;
   }
   return NULL;

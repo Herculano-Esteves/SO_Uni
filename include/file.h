@@ -28,7 +28,7 @@ int remove_MetaInfo_to_file(int index);
 
 MetaInfo get_metainfo_from_file(const char* file_path, int index_of_file);
 
-int get_index_from_file(const char* file_path, int index);
+int get_pos_from_file(const char* file_path, int index);
 
 char* metainfo_to_string(const MetaInfo *info);
 
