@@ -52,7 +52,7 @@ void add_MetaInfo_to_file(int index, Message *input_execute) {
     char* filetemp2;
     filetemp2 = fileinfo_to_string(&tempFile);
     write(1,filetemp2, strlen(filetemp2));
-    free(filetemp2);
+    g_free(filetemp2);
   }
 }
 
@@ -78,7 +78,7 @@ int remove_MetaInfo_to_file(int index) {
   char* filetemp2;
   filetemp2 = fileinfo_to_string(&tempFile);
   write(1,filetemp2, strlen(filetemp2));
-  free(filetemp2);
+  g_free(filetemp2);
   }
   if(found) return 1;
   return 0;
@@ -214,7 +214,7 @@ int read_FileInfo_from_file(const char *filename, FileInfo *data) {
 }
 
 Message* metainfo_to_message(MetaInfo *meta){
-  Message *msg = (Message *)malloc(sizeof(Message));
+  Message *msg = g_new(Message, 1);
   *msg = initMessage();
   strncpy(msg->title, meta->title, sizeof(msg->title));
   msg->title[sizeof(msg->title) - 1] = '\0';  // Ensure null-termination

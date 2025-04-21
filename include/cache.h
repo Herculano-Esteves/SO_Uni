@@ -23,7 +23,7 @@ Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache
 
 void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int index, int cache_size, int add_to_file);
 
-int remove_permanently_from_cache(GArray *keys, GHashTable *table, int index);
+int remove_permanently_from_database(GArray *keys, GHashTable *table, int index);
 
 void remove_from_cache(GArray *keys, GHashTable *table, int index);
 

@@ -21,9 +21,11 @@ GHashTable* init_cache_hashtable(){
 Message* get_from_cache(GHashTable *table, int index){
   int *key_ptr = g_new(int, 1);
   *key_ptr = index;
+  Message *r = g_new(Message, 1);
   Message *temp = g_hash_table_lookup(table, key_ptr);
   g_free(key_ptr);
-  return temp;
+  *r = *temp;
+  return r;
 }
 
 Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache_sized, int update_cache){
@@ -70,10 +72,8 @@ void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, in
   }
 }
 
-int remove_permanently_from_cache(GArray *keys, GHashTable *table, int index){
-  int *key_ptr = g_new(int, 1);
-  *key_ptr = index;
-  g_hash_table_remove(table, key_ptr);
+int remove_permanently_from_database(GArray *keys, GHashTable *table, int index){
+  g_hash_table_remove(table, &index);
 
   // remove from cache keys
   for (int i = 0; i < keys->len; i++) {
@@ -83,14 +83,11 @@ int remove_permanently_from_cache(GArray *keys, GHashTable *table, int index){
         break;
     }
   }
-  g_free(key_ptr);
   return remove_MetaInfo_to_file(index);
 }
 
 void remove_from_cache(GArray *keys, GHashTable *table, int index){
-  int *key_ptr = g_new(int, 1);
-  *key_ptr = index;
-  g_hash_table_remove(table, key_ptr);
+  g_hash_table_remove(table, &index);
 
   // remove from cache keys
   for (int i = 0; i < keys->len; i++) {
@@ -100,7 +97,6 @@ void remove_from_cache(GArray *keys, GHashTable *table, int index){
         break;
     }
   }
-  g_free(key_ptr);
 }
 
 void remove_unwanted_key_from_cache(GArray *keys, GHashTable *table){
@@ -117,10 +113,6 @@ void remove_unwanted_key_from_cache(GArray *keys, GHashTable *table){
 }
 
 int cache_contains(GHashTable *table, int index){
-  int *key_ptr = g_new(int, 1);
-  *key_ptr = index;
-  int answer = g_hash_table_contains(table,key_ptr);
-  g_free(key_ptr);
-  if(answer) return 1;
+  if(g_hash_table_contains(table,&index)) return 1;
   return 0;
 }

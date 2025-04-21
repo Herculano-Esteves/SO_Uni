@@ -19,14 +19,14 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
   fileinfo_to_string(&file);
   char *filetemp1 = fileinfo_to_string(&file);
   write(1,filetemp1, strlen(filetemp1));
-  free(filetemp1);
+  g_free(filetemp1);
 
 
 
   read_FileInfo_from_file("tmp/data.out", &file);
   filetemp1 = fileinfo_to_string(&file);
   write(1,filetemp1, strlen(filetemp1));
-  free(filetemp1);
+  g_free(filetemp1);
 
   //test
 
@@ -87,6 +87,8 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
         close(fd_client);
       }
     }
+
+    g_array_free(query, TRUE);
     Message input_empty = initMessage();
     input_empty.state = STATE_EMPTY_PROCESS;
     write(fds_read_server, &input_empty, sizeof(Message));
@@ -108,6 +110,7 @@ void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_k
   
   char *tempChar = metainfo_to_string(&meta);
   write(1, tempChar, strlen(tempChar));
+  g_free(tempChar);
   // test
   
   char logbuf[5];
@@ -127,6 +130,7 @@ void task_c(Message *input_execute, GHashTable *data, GArray *cache_keys, int ca
       strcpy(input_execute->year, temp->year);
       strcpy(input_execute->path, temp->path);
     } else strcpy(input_execute->title, "Cache is empty");
+    g_free(temp);
   }
 }
 
@@ -135,7 +139,7 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
     strcpy(input_execute->title, "Usage: dclient -d <key>");
   } else {
     int key = atoi(input_execute->title);
-    if(remove_permanently_from_cache(cache_keys, data, key)) {
+    if(remove_permanently_from_database(cache_keys, data, key)) {
       strcpy(input_execute->title, "Was removed");
     } else strcpy(input_execute->title, "Cache is empty");
   }
@@ -157,6 +161,7 @@ void task_l(Message *input_execute, GHashTable *data, char *argv[], GArray *cach
       strcpy(input_execute->title, logbuf);
     } else if(key != 0) strcpy(input_execute->title, "Cache is empty");
     else strcpy(input_execute->title, "Key is invalid");
+    g_free(temp);
   }
 }
 
@@ -177,6 +182,7 @@ void task_s(Message *input_execute, GHashTable *data, GArray *cache_keys, char *
             g_array_append_val(numbers,i);
         }
       }
+      g_free(temp);
     }
     // open client fifo
     char client_fifo_name[50];
