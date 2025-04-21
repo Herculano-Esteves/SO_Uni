@@ -24,11 +24,15 @@ FileInfo initFileInfo();
 
 void add_MetaInfo_to_file(int index, Message *input_execute);
 
-void remove_MetaInfo_to_file(int index);
+int remove_MetaInfo_to_file(int index);
 
-MetaInfo get_metainfo_from_file(int index);
+MetaInfo get_metainfo_from_file(const char* file_path, int index_of_file);
+
+int get_index_from_file(const char* file_path, int index);
 
 char* metainfo_to_string(const MetaInfo *info);
+
+Message* metainfo_to_message(MetaInfo *meta);
 
 char* fileinfo_to_string(const FileInfo *info);
 

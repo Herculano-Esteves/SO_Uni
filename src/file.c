@@ -56,18 +56,18 @@ void add_MetaInfo_to_file(int index, Message *input_execute) {
   }
 }
 
-void remove_MetaInfo_to_file(int index) {
+int remove_MetaInfo_to_file(int index) {
   
   FileInfo tempFile = initFileInfo();
   
   read_FileInfo_from_file("tmp/data.out", &tempFile);
   
+  int found = 0;
   if(tempFile.ocupied < FILE_MAX_WRITE){
-    int found = 1;
 
-    for(int i = 0; i < FILE_MAX_WRITE && found; i++){
+    for(int i = 0; i < FILE_MAX_WRITE && found == 0; i++){
         if(tempFile.index[i] == index){
-        found = 0;
+        found = 1;
         tempFile.index[i] = 0;
         tempFile.ocupied--;
     } 
@@ -80,20 +80,31 @@ void remove_MetaInfo_to_file(int index) {
   write(1,filetemp2, strlen(filetemp2));
   free(filetemp2);
   }
+  if(found) return 1;
+  return 0;
 }
 
-MetaInfo get_metainfo_from_file(int index){
+MetaInfo get_metainfo_from_file(const char* file_path, int index_of_file){
   MetaInfo meta = initMetaInfo();
-  FileInfo file = initFileInfo();
 
-  read_FileInfo_from_file("tmp/data.out", &file);
+  int index_pos = get_index_from_file("tmp/data.out", index_of_file);
+  if(index_pos > 0){
+    read_MetaInfo_from_file("tmp/data.out", &meta, index_pos);
+  }
+
+  return meta;
+}
+
+int get_index_from_file(const char* file_path, int index){
+  FileInfo file = initFileInfo();
+  read_FileInfo_from_file(file_path, &file);
 
   for(int i = 0; i < FILE_MAX_WRITE; i++){
     if(file.index[i] == index){
-      read_MetaInfo_from_file("tmp/data.out", &meta, i+1);
+      return i+1;
     }
   }
-  return meta;
+  return 0;
 }
 
 int write_MetaInfo_to_file(const char *filename, MetaInfo *data, int pos) {
@@ -202,6 +213,22 @@ int read_FileInfo_from_file(const char *filename, FileInfo *data) {
   return 0;
 }
 
+Message* metainfo_to_message(MetaInfo *meta){
+  Message *msg = (Message *)malloc(sizeof(Message));
+  *msg = initMessage();
+  strncpy(msg->title, meta->title, sizeof(msg->title));
+  msg->title[sizeof(msg->title) - 1] = '\0';  // Ensure null-termination
+
+  strncpy(msg->authors, meta->authors, sizeof(msg->authors));
+  msg->authors[sizeof(msg->authors) - 1] = '\0';
+
+  strncpy(msg->year, meta->year, sizeof(msg->year));
+  msg->year[sizeof(msg->year) - 1] = '\0';
+
+  strncpy(msg->path, meta->path, sizeof(msg->path));
+  msg->path[sizeof(msg->path) - 1] = '\0';
+  return msg;
+}
 
 char* metainfo_to_string(const MetaInfo *info) {
   const size_t max_len = 10 + 201 + 201 + 5 + 65 + 4 + 1 + 1; // 488 bytes

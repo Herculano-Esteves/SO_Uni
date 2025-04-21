@@ -2,13 +2,16 @@
 #define CACHE_H
 
 #include <glib.h>
+#include <time.h>
 
 #include "utils.h"
 
 typedef struct {
   int key;
-  int metrict;
+  time_t timestamp;
 } CachePriority;
+
+CachePriority initCachePriority();
 
 GArray* init_cache_keys();
 
@@ -16,9 +19,15 @@ GHashTable* init_cache_hashtable();
 
 Message* get_from_cache(GHashTable *table, int index);
 
-void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int index);
+Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache_sized);
+
+void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int index, int cache_size, int add_to_file);
+
+int remove_permanently_from_cache(GArray *keys, GHashTable *table, int index);
 
 void remove_from_cache(GArray *keys, GHashTable *table, int index);
+
+void remove_unwanted_key_from_cache(GArray *keys, GHashTable *table);
 
 int cache_contains(GHashTable *table, int index);
 

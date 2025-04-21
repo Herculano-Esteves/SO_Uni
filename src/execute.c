@@ -60,11 +60,11 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
       Message input_execute = g_array_index(query, Message, i);
       
       if(strncmp(input_execute.command, "-a", 2) == 0) {
-        task_a(index, &input_execute, data, cache_keys);
+        task_a(index, &input_execute, data, cache_keys, cache_size);
         index++;
       } else
       if (strncmp(input_execute.command, "-c", 2) == 0){
-        task_c(&input_execute, data, cache_keys);
+        task_c(&input_execute, data, cache_keys, cache_size);
       } else
       if (strncmp(input_execute.command, "-d", 2) == 0){
         task_d(&input_execute, data, cache_keys);
@@ -96,12 +96,9 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
 }
 
 
-void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_keys){
+void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_keys, int cache_size){
   
-  insert_in_cache(cache_keys, data, input_execute, index);
-
-  // write to file
-  add_MetaInfo_to_file(index, input_execute);
+  insert_in_cache(cache_keys, data, input_execute, index, cache_size, 1);
 
   // test
   MetaInfo meta = initMetaInfo();
@@ -118,13 +115,13 @@ void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_k
   strcpy(input_execute->title, logbuf);
 }
 
-void task_c(Message *input_execute, GHashTable *data, GArray *cache_keys){
+void task_c(Message *input_execute, GHashTable *data, GArray *cache_keys, int cached_size){
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -c <key>");
   } else {
     int key = atoi(input_execute->title);
-    if (cache_contains(data, key)) {
-      Message *temp = get_from_cache(data, key);
+    Message *temp = get_from_database(cache_keys, data, key, cached_size);
+    if (temp != NULL) {
       strcpy(input_execute->title, temp->title);
       strcpy(input_execute->authors, temp->authors);
       strcpy(input_execute->year, temp->year);
@@ -138,11 +135,7 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
     strcpy(input_execute->title, "Usage: dclient -d <key>");
   } else {
     int key = atoi(input_execute->title);
-    if (cache_contains(data,key)) {
-
-      remove_from_cache(cache_keys, data, key);
-      remove_MetaInfo_to_file(key);
-
+    if(remove_permanently_from_cache(cache_keys, data, key)) {
       strcpy(input_execute->title, "Was removed");
     } else strcpy(input_execute->title, "Cache is empty");
   }
