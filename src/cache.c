@@ -18,12 +18,10 @@ GHashTable* init_cache_hashtable(){
   return hashtable;
 }
 
-Message* get_from_cache(GHashTable *table, int index){
-  int *key_ptr = g_new(int, 1);
-  *key_ptr = index;
+Message* get_from_cache(GHashTable *table, int index, GArray *keys){
   Message *r = g_new(Message, 1);
-  Message *temp = g_hash_table_lookup(table, key_ptr);
-  g_free(key_ptr);
+  Message *temp = g_hash_table_lookup(table, &index);
+  update_element_from_cache(keys, index);
   *r = *temp;
   return r;
 }
@@ -31,18 +29,16 @@ Message* get_from_cache(GHashTable *table, int index){
 Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache_sized, int update_cache){
   if(index <= 0) return NULL;
   if(cache_contains(table, index)){
-    return get_from_cache(table, index);
+    return get_from_cache(table, index, keys);
   }
-  int pos = get_pos_from_file("tmp/data.out", index);
-  if(pos > 0){
-    Message *temp = g_new0(Message, 1);
-    MetaInfo meta = initMetaInfo();
-    read_MetaInfo_from_file("tmp/data.out", &meta, pos);
+  Message *temp = g_new0(Message, 1);
+  MetaInfo meta = find_metainfo_from_file(PATH_TO_WRITE, index);
+  if(meta.index == -1) temp = NULL;
+  else{
     temp = metainfo_to_message(&meta);
     if(update_cache) insert_in_cache(keys, table, temp, index, cache_sized, 0);
-    return temp;
   }
-  return NULL;
+  return temp;
 }
 
 void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int index, int cache_size, int add_to_file){
@@ -66,13 +62,14 @@ void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, in
   g_array_append_val(keys, cache);
 
 
+
   // FILE MANAGEMENT
   if(add_to_file){
-    add_MetaInfo_to_file(index, input_execute);
+    write_message_to_file_with_index(PATH_TO_WRITE, input_execute, index);
   }
 }
 
-int remove_permanently_from_database(GArray *keys, GHashTable *table, int index){
+int remove_permanently_from_database(const char* file_path, GArray *keys, GHashTable *table, int index){
   g_hash_table_remove(table, &index);
 
   // remove from cache keys
@@ -83,7 +80,18 @@ int remove_permanently_from_database(GArray *keys, GHashTable *table, int index)
         break;
     }
   }
-  return remove_MetaInfo_to_file(index);
+  return remove_MetaInfo_to_file(file_path, index);
+}
+
+void update_element_from_cache(GArray *keys, int index){
+  for (int i = 0; i < keys->len; i++) {
+    CachePriority item = g_array_index(keys, CachePriority, i);
+    if (item.key == index) {
+        item.timestamp = time(NULL);
+        g_array_index(keys, CachePriority, i) = item;
+        break;
+    }
+  }
 }
 
 void remove_from_cache(GArray *keys, GHashTable *table, int index){

@@ -45,4 +45,6 @@ Message doQuery(Message msg);
 
 int count_lines_with_word_exec(const char *word, const char *filename);
 
+void print_CachePriority_garray(GArray *array);
+
 #endif  // UTILS_H

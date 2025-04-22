@@ -17,13 +17,15 @@ GArray* init_cache_keys();
 
 GHashTable* init_cache_hashtable();
 
-Message* get_from_cache(GHashTable *table, int index);
+Message* get_from_cache(GHashTable *table, int index, GArray *keys);
 
 Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache_sized, int update_cache);
 
 void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int index, int cache_size, int add_to_file);
 
-int remove_permanently_from_database(GArray *keys, GHashTable *table, int index);
+int remove_permanently_from_database(const char* file_path, GArray *keys, GHashTable *table, int index);
+
+void update_element_from_cache(GArray *keys, int index);
 
 void remove_from_cache(GArray *keys, GHashTable *table, int index);
 

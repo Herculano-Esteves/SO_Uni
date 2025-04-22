@@ -15,7 +15,7 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
 
   FileInfo file = initFileInfo();
 
-  write_FileInfo_to_file("tmp/data.out", &file);
+  write_FileInfo_to_file("tmp/data.out", &file, 1);
   fileinfo_to_string(&file);
   char *filetemp1 = fileinfo_to_string(&file);
   write(1,filetemp1, strlen(filetemp1));
@@ -23,7 +23,7 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
 
 
 
-  read_FileInfo_from_file("tmp/data.out", &file);
+  read_FileInfo_from_file("tmp/data.out", &file, 1);
   filetemp1 = fileinfo_to_string(&file);
   write(1,filetemp1, strlen(filetemp1));
   g_free(filetemp1);
@@ -65,6 +65,7 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
       } else
       if (strncmp(input_execute.command, "-c", 2) == 0){
         task_c(&input_execute, data, cache_keys, cache_size);
+        print_CachePriority_garray(cache_keys);
       } else
       if (strncmp(input_execute.command, "-d", 2) == 0){
         task_d(&input_execute, data, cache_keys);
@@ -105,8 +106,7 @@ void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_k
   // test
   MetaInfo meta = initMetaInfo();
 
-  int pos = 1;
-  while(meta.index != index && read_MetaInfo_from_file("tmp/data.out", &meta, pos++) == 0);
+  meta = find_metainfo_from_file(PATH_TO_WRITE, index);
   
   char *tempChar = metainfo_to_string(&meta);
   write(1, tempChar, strlen(tempChar));
@@ -139,7 +139,7 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
     strcpy(input_execute->title, "Usage: dclient -d <key>");
   } else {
     int key = atoi(input_execute->title);
-    if(remove_permanently_from_database(cache_keys, data, key)) {
+    if(remove_permanently_from_database("tmp/data.out", cache_keys, data, key)) {
       strcpy(input_execute->title, "Was removed");
     } else strcpy(input_execute->title, "Cache is empty");
   }

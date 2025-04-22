@@ -8,6 +8,8 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 
+#include "cache.h"
+
 int createFifo(const char *path) {
   int fd = mkfifo(path, 0644);
 
@@ -128,4 +130,28 @@ int count_lines_with_word_exec(const char *word, const char *filename) {
   waitpid(pid2, NULL, 0);
 
   return count;
+}
+
+void print_CachePriority_garray(GArray *array) {
+  if (!array) {
+      write(1, "Array is NULL\n", 14);
+      return;
+  }
+
+  char buffer[64];
+
+  snprintf(buffer, sizeof(buffer), "GArray contents (%d items): [", array->len);
+  write(1, buffer, strlen(buffer));
+
+  for (guint i = 0; i < array->len; i++) {
+      CachePriority value = g_array_index(array, CachePriority, i);
+      snprintf(buffer, sizeof(buffer), "%d", value.key);
+      write(1, buffer, strlen(buffer));
+
+      if (i < array->len - 1) {
+          write(1, ", ", 2);
+      }
+  }
+
+  write(1, "]\n", 2);
 }

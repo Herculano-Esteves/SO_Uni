@@ -11,6 +11,12 @@
 #include "execute.h"
 #include "read.h"
 
+// FALTA TRATAR DE DELETE E L
+
+
+
+
+
 int main(int argc, char *argv[]) {
   if (argc < 3) {
     write(1, "Usage: dserver <document_folder> <cache_size>\n", 47);
