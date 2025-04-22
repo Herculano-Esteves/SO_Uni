@@ -80,7 +80,7 @@ int remove_permanently_from_database(const char* file_path, GArray *keys, GHashT
         break;
     }
   }
-  return remove_MetaInfo_to_file(file_path, index);
+  return remove_metainfo_from_file(file_path, index);
 }
 
 void update_element_from_cache(GArray *keys, int index){

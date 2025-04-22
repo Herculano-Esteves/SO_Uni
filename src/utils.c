@@ -54,26 +54,9 @@ void addToQuery(GArray *query, Message input){
   g_array_append_val(query, input);
 }
 
-int removeFromQuery(GArray *query, int pid){
-  for (guint i = 0; i < query->len; i++) {
-      Message msg = g_array_index(query, Message, i);
-      if (msg.pid == pid) {
-          g_array_remove_index(query, i);
-          return 0;
-      }
-  }
-  return 1;
-}
-
 void clearQuery(GArray *query){
   g_array_free(query, TRUE);
   query = createQuery();
-}
-
-Message getFirstQuery(GArray *query){
-  Message msg = g_array_index(query, Message, 0);
-  g_array_remove_index(query, 0);
-  return msg;
 }
 
 int count_lines_with_word_exec(const char *word, const char *filename) {

@@ -129,7 +129,7 @@ void task_c(Message *input_execute, GHashTable *data, GArray *cache_keys, int ca
       strcpy(input_execute->authors, temp->authors);
       strcpy(input_execute->year, temp->year);
       strcpy(input_execute->path, temp->path);
-    } else strcpy(input_execute->title, "Cache is empty");
+    } else strcpy(input_execute->title, "Index is empty");
     g_free(temp);
   }
 }
@@ -139,9 +139,9 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
     strcpy(input_execute->title, "Usage: dclient -d <key>");
   } else {
     int key = atoi(input_execute->title);
-    if(remove_permanently_from_database("tmp/data.out", cache_keys, data, key)) {
+    if(remove_permanently_from_database(PATH_TO_WRITE, cache_keys, data, key)) {
       strcpy(input_execute->title, "Was removed");
-    } else strcpy(input_execute->title, "Cache is empty");
+    } else strcpy(input_execute->title, "Index is empty");
   }
 }
 
@@ -159,7 +159,7 @@ void task_l(Message *input_execute, GHashTable *data, char *argv[], GArray *cach
       snprintf(logbuf, sizeof(logbuf), "%d", count);
       write(1, logbuf, strlen(logbuf));
       strcpy(input_execute->title, logbuf);
-    } else if(key != 0) strcpy(input_execute->title, "Cache is empty");
+    } else if(key != 0) strcpy(input_execute->title, "Index is empty");
     else strcpy(input_execute->title, "Key is invalid");
     g_free(temp);
   }

@@ -35,13 +35,7 @@ GArray* createQuery();
 
 void addToQuery(GArray *query, Message input);
 
-int removeFromQuery(GArray *query, int pid);
-
 void clearQuery(GArray *query);
-
-Message getFirstQuery(GArray *query);
-
-Message doQuery(Message msg);
 
 int count_lines_with_word_exec(const char *word, const char *filename);
 

@@ -26,65 +26,6 @@ FileInfo initFileInfo() {
   return file;
 }
 
-void add_MetaInfo_to_file(int index, Message *input_execute) {
-  
-  FileInfo tempFile = initFileInfo();
-  
-  read_FileInfo_from_file("tmp/data.out", &tempFile, 1);
-  
-  if(tempFile.ocupied < FILE_MAX_WRITE){
-    int pos = 0;
-    MetaInfo meta = initMetaInfo();
-    fill_metainfo(&meta, index, input_execute->title, input_execute->authors,
-      input_execute->year, input_execute->path);
-      
-    for(int i = 0; i < FILE_MAX_WRITE && pos == 0; i++){
-      if(tempFile.index[i] == 0){
-        pos = i+1;
-        tempFile.index[i] = meta.index;
-        tempFile.ocupied++;
-      }
-    }
-    
-    write_MetaInfo_to_file("tmp/data.out", &meta, pos);
-    
-    write_FileInfo_to_file("tmp/data.out", &tempFile, 1);
-    // test
-    char* filetemp2;
-    filetemp2 = fileinfo_to_string(&tempFile);
-    write(1,filetemp2, strlen(filetemp2));
-    g_free(filetemp2);
-  }
-}
-
-int remove_MetaInfo_to_file(const char* file_path, int index) {
-  
-  FileInfo tempFile = initFileInfo();
-  
-  read_FileInfo_from_file(file_path, &tempFile, 1);
-  
-  int found = 0;
-  if(tempFile.ocupied < FILE_MAX_WRITE){
-
-    for(int i = 0; i < FILE_MAX_WRITE && found == 0; i++){
-        if(tempFile.index[i] == index){
-        found = 1;
-        tempFile.index[i] = 0;
-        tempFile.ocupied--;
-    } 
-  }
-  
-  write_FileInfo_to_file(file_path, &tempFile, 1);
-  // test
-  char* filetemp2;
-  filetemp2 = fileinfo_to_string(&tempFile);
-  write(1,filetemp2, strlen(filetemp2));
-  g_free(filetemp2);
-  }
-  if(found) return 1;
-  return 0;
-}
-
 void write_message_to_file_with_index(const char* file_path, Message *input_execute, int index){
   MetaInfo meta = initMetaInfo();
   fill_metainfo(&meta, index, input_execute->title, input_execute->authors,
@@ -99,7 +40,7 @@ void write_message_to_file_with_index(const char* file_path, Message *input_exec
         write_MetaInfo_to_file(file_path, &meta, i+1 + ((loop-1) * FILE_MAX_WRITE));
         file.index[i] = index;
         file.ocupied++;
-        if(file.ocupied == FILE_MAX_WRITE){
+        if(file.ocupied == FILE_MAX_WRITE && file.next == 0){
           file.next = 1;
           FileInfo newFile = initFileInfo();
           write_FileInfo_to_file(file_path, &newFile, loop+1);
@@ -143,37 +84,30 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index){
 }
 
 int remove_metainfo_from_file(const char* file_path, int index){
-
-}
-
-FileInfo find_fileinfo_from_file(){
-
-}
-
-int remove_fileinfo_from_file(){
-
-}
-
-MetaInfo get_metainfo_from_file(const char* file_path, int index_of_file){
-  MetaInfo meta = initMetaInfo();
-
-  int index_pos = get_pos_from_file(file_path, index_of_file);
-  if(index_pos > 0){
-    read_MetaInfo_from_file(file_path, &meta, index_pos);
-  }
-
-  return meta;
-}
-
-int get_pos_from_file(const char* file_path, int index){
   FileInfo file = initFileInfo();
-  read_FileInfo_from_file(file_path, &file, 1);
-
-  for(int i = 0; i < FILE_MAX_WRITE; i++){
-    if(file.index[i] == index){
-      return i+1;
+  int loop = 1;
+  while(loop){
+    read_FileInfo_from_file(file_path, &file, loop);
+    for(int i = 0; i < FILE_MAX_WRITE; i++){
+      if(file.index[i] == index){
+        file.index[i] = 0;
+        file.ocupied--;
+        write_FileInfo_to_file(file_path, &file, loop);
+        // test
+        char* filetemp2;
+        filetemp2 = fileinfo_to_string(&file);
+        write(1,filetemp2, strlen(filetemp2));
+        g_free(filetemp2);
+        return 1;
+      }
     }
+    if(file.next == 0) loop = 0;
+    else loop++;
   }
+  // test
+  char* filetemp2;
+  filetemp2 = fileinfo_to_string(&file);
+  write(1,filetemp2, strlen(filetemp2));
   return 0;
 }
 
