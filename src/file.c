@@ -26,33 +26,49 @@ FileInfo initFileInfo() {
   return file;
 }
 
-void write_message_to_file_with_index(const char* file_path, Message *input_execute, int index){
+int write_message_to_file_with_index(const char* file_path, Message *input_execute, int* index){
   MetaInfo meta = initMetaInfo();
-  fill_metainfo(&meta, index, input_execute->title, input_execute->authors,
-    input_execute->year, input_execute->path);
   FileInfo file = initFileInfo();
   int loop = 1;
+  int counter = 1;
   while(loop){
     read_FileInfo_from_file(file_path, &file, loop);
     for(int i = 0; i < FILE_MAX_WRITE; i++){
-      if(file.ocupied == FILE_MAX_WRITE) break;
+      if(file.ocupied == FILE_MAX_WRITE){
+        counter += FILE_MAX_WRITE;
+        break;
+      }
       else if(file.index[i] == 0){
-        write_MetaInfo_to_file(file_path, &meta, i+1 + ((loop-1) * FILE_MAX_WRITE));
-        file.index[i] = index;
+        
+        if(*index != counter){
+          fill_metainfo(&meta, counter, input_execute->title, input_execute->authors,
+            input_execute->year, input_execute->path);
+            file.index[i] = counter;
+          } else {
+          fill_metainfo(&meta, *index, input_execute->title, input_execute->authors,
+            input_execute->year, input_execute->path);
+            file.index[i] = *index;
+            counter = 0;
+        }
         file.ocupied++;
         if(file.ocupied == FILE_MAX_WRITE && file.next == 0){
           file.next = 1;
           FileInfo newFile = initFileInfo();
           write_FileInfo_to_file(file_path, &newFile, loop+1);
         }
+
+        write_MetaInfo_to_file(file_path, &meta, i+1 + ((loop-1) * FILE_MAX_WRITE));
         write_FileInfo_to_file(file_path, &file, loop);
         // test
         char* filetemp2;
         filetemp2 = fileinfo_to_string(&file);
         write(1,filetemp2, strlen(filetemp2));
         g_free(filetemp2);
-        return;
+
+        if(counter) return counter;
+        return (*index)++;
       }
+      counter++;
     }
     if(file.next == 0) loop = 0;
     else loop++;
@@ -61,6 +77,7 @@ void write_message_to_file_with_index(const char* file_path, Message *input_exec
   char* filetemp2;
   filetemp2 = fileinfo_to_string(&file);
   write(1,filetemp2, strlen(filetemp2));
+  return 0;
 }
 
 MetaInfo find_metainfo_from_file(const char* file_path, int index){

@@ -58,8 +58,7 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
       Message input_execute = g_array_index(query, Message, i);
       
       if(strncmp(input_execute.command, "-a", 2) == 0) {
-        task_a(index, &input_execute, data, cache_keys, cache_size);
-        index++;
+        task_a(&index, &input_execute, data, cache_keys, cache_size);
       } else
       if (strncmp(input_execute.command, "-c", 2) == 0){
         task_c(&input_execute, data, cache_keys, cache_size);
@@ -102,14 +101,14 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
 }
 
 
-void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_keys, int cache_size){
+void task_a(int* index, Message *input_execute, GHashTable *data, GArray *cache_keys, int cache_size){
   
-  insert_in_cache(cache_keys, data, input_execute, index, cache_size, 1);
+  int new_pos = insert_in_cache(cache_keys, data, input_execute, index, cache_size, 1);
 
   // test
   MetaInfo meta = initMetaInfo();
 
-  meta = find_metainfo_from_file(PATH_TO_WRITE, index);
+  meta = find_metainfo_from_file(PATH_TO_WRITE, new_pos);
   
   char *tempChar = metainfo_to_string(&meta);
   write(1, tempChar, strlen(tempChar));
@@ -117,7 +116,7 @@ void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_k
   // test
   
   char logbuf[25];
-  snprintf(logbuf, sizeof(logbuf), "Document %d indexed", index);
+  snprintf(logbuf, sizeof(logbuf), "Document %d indexed", new_pos);
   strcpy(input_execute->title, logbuf);
 }
 

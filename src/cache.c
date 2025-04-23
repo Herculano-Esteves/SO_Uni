@@ -36,12 +36,12 @@ Message* get_from_database(GArray *keys, GHashTable *table, int index, int cache
   if(meta.index == -1) temp = NULL;
   else{
     temp = metainfo_to_message(&meta);
-    if(update_cache) insert_in_cache(keys, table, temp, index, cache_sized, 0);
+    if(update_cache) insert_in_cache(keys, table, temp, &index, cache_sized, 0);
   }
   return temp;
 }
 
-void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int index, int cache_size, int add_to_file){
+int insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, int* index, int cache_size, int add_to_file){
 
   if(cache_size == keys->len){
     remove_unwanted_key_from_cache(keys, table);
@@ -51,22 +51,25 @@ void insert_in_cache(GArray *keys, GHashTable *table, Message *input_execute, in
   Message *new_msg = g_new0(Message, 1);
   memcpy(new_msg, input_execute, sizeof(Message));
   // alocate key
+
+  // FILE MANAGEMENT
+  int new_pos;
+  if(add_to_file){
+    new_pos = write_message_to_file_with_index(PATH_TO_WRITE, input_execute, index);
+  } else new_pos = *index;
+
+  // alocate key
   int *key_ptr = g_new(int, 1);
-  *key_ptr = index;
+  *key_ptr = new_pos;
 
   // insert in hashtable
   g_hash_table_insert(table, key_ptr, new_msg);
   // insert keys to cache
   CachePriority cache = initCachePriority();
-  cache.key = index;
+  cache.key = new_pos;
   g_array_append_val(keys, cache);
-
-
-
-  // FILE MANAGEMENT
-  if(add_to_file){
-    write_message_to_file_with_index(PATH_TO_WRITE, input_execute, index);
-  }
+  
+  return new_pos;
 }
 
 int remove_permanently_from_database(const char* file_path, GArray *keys, GHashTable *table, int index){
