@@ -331,3 +331,84 @@ int fill_metainfo(MetaInfo *info, int index, const char *title, const char *auth
 
 return 0;
 }
+
+ServerCache initServerCache() {
+  ServerCache server_cache = {
+    .prevIndex = 1,
+    .minIndex = 1
+  };
+  return server_cache;
+}
+
+int load_server(ServerCache *server_cache){
+  // Create in case it doesnt exist
+  int fd = open(PATH_TO_SERVER, O_RDWR | O_CREAT, 0644);
+  if (fd == -1) {
+      write(1, "ERROR OPENING FILE\n", 20);
+      return -1;
+  }
+
+  if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
+    write(1, "ERROR SEEKING FILE\n", 20);
+    close(fd);
+    return -1;
+  }
+
+  ssize_t bytes_read = read(fd, server_cache, sizeof(ServerCache));
+  if (bytes_read == -1) {
+    write(1, "ERROR READING FILE load_server\n", 32);
+    close(fd);
+    return -1;
+  }
+  
+  char logbuf[25];
+  if(bytes_read == 0){
+
+    if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
+      write(1, "ERROR SEEKING FILE\n", 20);
+      close(fd);
+      return -1;
+    }
+
+    snprintf(logbuf, sizeof(logbuf), "CRIOU COM INDEX %d\n", server_cache->prevIndex);
+    write(1, logbuf, sizeof(logbuf));
+
+    server_cache->prevIndex = 1;
+    server_cache->minIndex = 1;
+    write(fd, server_cache, sizeof(ServerCache));
+  } else {
+    snprintf(logbuf, sizeof(logbuf), "TEM DE INDEX %d\n", server_cache->prevIndex);
+    write(1, logbuf, sizeof(logbuf));
+  }
+
+  close(fd);
+  return 0;
+}
+
+int save_server(ServerCache *server_cache){
+  int fd = open(PATH_TO_SERVER, O_WRONLY | O_CREAT, 0644);
+  if (fd == -1) {
+      write(1, "ERROR OPENING FILE\n", 20);
+      return -1;
+  }
+
+  if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
+    write(1, "ERROR SEEKING FILE\n", 20);
+    close(fd);
+    return -1;
+  }
+
+  ssize_t bytes_written = write(fd, server_cache, sizeof(ServerCache));
+  if (bytes_written == -1 || (size_t)bytes_written != sizeof(ServerCache)) {
+      write(1, "ERROR WRITING FILE\n", 20);
+      close(fd);
+      return -1;
+  }
+  
+  char logbuf[25];
+  snprintf(logbuf, sizeof(logbuf), "salvou DE INDEX %d", server_cache->prevIndex);
+  write(1, logbuf, sizeof(logbuf));
+
+  close(fd);
+  return 0;
+}

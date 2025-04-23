@@ -63,7 +63,7 @@ int main(int argc, char *argv[]) {
   int loop = 1;
   while (loop) {
     if (read(client_fd, &input, sizeof(Message)) > 0) {
-      printf("PID: %d\n""Command: %s\n""Title: %s\n""Authors: %s\n""Year: %s\n""Path: %s\n",input.pid,input.command,input.title,input.authors,input.year,input.path);
+      printf("Title: %s\n""Authors: %s\n""Year: %s\n""Path: %s\n",input.title,input.authors,input.year,input.path);
       if(input.state == STATE_LAST) loop = 0;
     }
   }

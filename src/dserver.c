@@ -96,8 +96,10 @@ int main(int argc, char *argv[]) {
       printf("QUERIES a ir fazer: %d\n",query->len);
       for(int i = 0; i < query->len; i++){
         Message input_execute = g_array_index(query, Message, i);
-        if(i + 1 < query->len && input_execute.state != STATE_CLOSE) input_execute.state = STATE_MORE;
-        else input_execute.state = STATE_LAST;
+        if(input_execute.state != STATE_CLOSE){
+          if(i + 1 < query->len) input_execute.state = STATE_MORE;
+          else input_execute.state = STATE_LAST;
+        }
         write(fds_execution_server[1], &input_execute, sizeof(Message));
       }
       printf("QUERIES feitas\n");

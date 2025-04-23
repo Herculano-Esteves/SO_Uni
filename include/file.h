@@ -6,6 +6,7 @@
 #define FILE_MAX_WRITE 10
 
 #define PATH_TO_WRITE "tmp/data.out"
+#define PATH_TO_SERVER "tmp/server.out"
 
 typedef struct {
   int index;
@@ -20,6 +21,11 @@ typedef struct {
   int index[FILE_MAX_WRITE];
   int next;
 } FileInfo;
+
+typedef struct {
+  int prevIndex;
+  int minIndex;
+} ServerCache;
 
 MetaInfo initMetaInfo();
 
@@ -47,5 +53,11 @@ void write_message_to_file_with_index(const char* file_path, Message *input_exec
 MetaInfo find_metainfo_from_file(const char* file_path, int index);
 
 int remove_metainfo_from_file(const char* file_path, int index);
+
+int load_server(ServerCache *server_cache);
+
+ServerCache initServerCache();
+
+int save_server(ServerCache *server_cache);
 
 #endif  // FILE_H

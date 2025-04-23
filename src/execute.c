@@ -11,33 +11,31 @@
 
 void executeProgram(char *argv[], int fds_execution_server, int fds_read_server){
 
+  ServerCache server_cache = initServerCache();
+  
+  load_server(&server_cache);
+  
   //test
 
   FileInfo file = initFileInfo();
+  
 
-  write_FileInfo_to_file("tmp/data.out", &file, 1);
-  fileinfo_to_string(&file);
+
+  read_FileInfo_from_file(PATH_TO_WRITE, &file, 1);
   char *filetemp1 = fileinfo_to_string(&file);
   write(1,filetemp1, strlen(filetemp1));
   g_free(filetemp1);
 
-
-
-  read_FileInfo_from_file("tmp/data.out", &file, 1);
-  filetemp1 = fileinfo_to_string(&file);
-  write(1,filetemp1, strlen(filetemp1));
-  g_free(filetemp1);
-
   //test
 
-
+  
   printf("PID: %d\n", getpid());
   int cache_size = atoi(argv[2]);
   
   GHashTable *data = init_cache_hashtable();
   GArray *cache_keys = init_cache_keys();
-
-  int index = 1;
+  
+  int index = server_cache.prevIndex;
   int loop = 1;
   while(loop){
     
@@ -45,18 +43,18 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
 
     Message input = initMessage();
     input.state = STATE_MORE;
-    int output_needed = 1;
     while(input.state == STATE_MORE){
       if ((read(fds_execution_server, &input, sizeof(Message))) > 0){
+        if(input.state == STATE_CLOSE) {
+          strcpy(input.title, "Server is shutting down");
+          loop = 0;
+        }
         addToQuery(query,input);
       }
-      if(input.state == STATE_CLOSE) {
-        strcpy(input.title, "Server is shutting down");
-        loop = 0;
-      }
     }
-
+    
     for(int i = 0; i < query->len; i++){
+      int output_needed = 1;
       Message input_execute = g_array_index(query, Message, i);
       
       if(strncmp(input_execute.command, "-a", 2) == 0) {
@@ -90,10 +88,15 @@ void executeProgram(char *argv[], int fds_execution_server, int fds_read_server)
     }
 
     g_array_free(query, TRUE);
-    Message input_empty = initMessage();
-    input_empty.state = STATE_EMPTY_PROCESS;
-    write(fds_read_server, &input_empty, sizeof(Message));
+    if(loop){
+      Message input_empty = initMessage();
+      input_empty.state = STATE_EMPTY_PROCESS;
+      write(fds_read_server, &input_empty, sizeof(Message));
+    }
   }
+  
+  server_cache.prevIndex = index;
+  save_server(&server_cache);
   g_hash_table_destroy(data);
   g_array_free(cache_keys, TRUE);
 }
@@ -113,8 +116,8 @@ void task_a(int index, Message *input_execute, GHashTable *data, GArray *cache_k
   g_free(tempChar);
   // test
   
-  char logbuf[5];
-  snprintf(logbuf, sizeof(logbuf), "%d", index);
+  char logbuf[25];
+  snprintf(logbuf, sizeof(logbuf), "Document %d indexed", index);
   strcpy(input_execute->title, logbuf);
 }
 
@@ -140,7 +143,9 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys){
   } else {
     int key = atoi(input_execute->title);
     if(remove_permanently_from_database(PATH_TO_WRITE, cache_keys, data, key)) {
-      strcpy(input_execute->title, "Was removed");
+      char logbuf[28];
+      snprintf(logbuf, sizeof(logbuf), "Index entry %d deleted", key);
+      strcpy(input_execute->title, logbuf);
     } else strcpy(input_execute->title, "Index is empty");
   }
 }
