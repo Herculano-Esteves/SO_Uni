@@ -31,14 +31,16 @@ MetaInfo initMetaInfo();
 
 FileInfo initFileInfo();
 
-char* metainfo_to_string(const MetaInfo *info);
+char *metainfo_to_string(const MetaInfo *info);
 
-Message* metainfo_to_message(MetaInfo *meta);
+Message *metainfo_to_message(MetaInfo *meta);
 
-char* fileinfo_to_string(const FileInfo *info);
+char *fileinfo_to_string(const FileInfo *info);
 
-int fill_metainfo(MetaInfo *info, int index, const char *title, const char *authors,
-  const char *year, const char *path);
+int fill_metainfo(
+    MetaInfo *info, int index, const char *title, const char *authors,
+    const char *year, const char *path
+);
 
 int write_MetaInfo_to_file(const char *filename, MetaInfo *data, int pos);
 
@@ -48,11 +50,13 @@ int write_FileInfo_to_file(const char *filename, FileInfo *data, int pos);
 
 int read_FileInfo_from_file(const char *filename, FileInfo *data, int pos);
 
-int write_message_to_file_with_index(const char* file_path, Message *input_execute, int* index);
+int write_message_to_file_with_index(
+    const char *file_path, Message *input_execute, int *index
+);
 
-MetaInfo find_metainfo_from_file(const char* file_path, int index);
+MetaInfo find_metainfo_from_file(const char *file_path, int index);
 
-int remove_metainfo_from_file(const char* file_path, int index);
+int remove_metainfo_from_file(const char *file_path, int index);
 
 int load_server(ServerCache *server_cache);
 

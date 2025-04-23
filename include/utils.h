@@ -8,21 +8,21 @@
 #define CLIENT "tmp/client_fifo"
 
 typedef enum {
-    STATE_NONE,
-    STATE_CLOSE,
-    STATE_EMPTY_PROCESS,
-    STATE_MORE,
-    STATE_LAST
+  STATE_NONE,
+  STATE_CLOSE,
+  STATE_EMPTY_PROCESS,
+  STATE_MORE,
+  STATE_LAST
 } TaskState;
 
 typedef struct {
-    char command[3];
-    char title[201]; // will be used as input but also the line of output
-    char authors[201];
-    char year[5];
-    char path[65];
-    int pid;
-    TaskState state;
+  char command[3];
+  char title[201];  // will be used as input but also the line of output
+  char authors[201];
+  char year[5];
+  char path[65];
+  int pid;
+  TaskState state;
 } Message;
 
 int createFifo(const char *path);
@@ -31,7 +31,7 @@ int openFifo(const char *path, const int mode);
 
 Message initMessage();
 
-GArray* createQuery();
+GArray *createQuery();
 
 void addToQuery(GArray *query, Message input);
 

@@ -1,12 +1,11 @@
 #include "utils.h"
 
-
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
-#include <sys/wait.h>
-#include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "cache.h"
 
@@ -32,78 +31,77 @@ int openFifo(const char *path, const int mode) {
   return fd;
 }
 
-Message initMessage(){
+Message initMessage() {
   Message msg = {
-    .command = "",
-    .title = "",
-    .authors = "",
-    .year = "",
-    .path = "",
-    .pid = 0,
-    .state = STATE_NONE
+      .command = "",
+      .title = "",
+      .authors = "",
+      .year = "",
+      .path = "",
+      .pid = 0,
+      .state = STATE_NONE
   };
   return msg;
 }
 
-GArray* createQuery(){
+GArray *createQuery() {
   GArray *query = g_array_new(FALSE, FALSE, sizeof(Message));
   return query;
 }
 
-void addToQuery(GArray *query, Message input){
+void addToQuery(GArray *query, Message input) {
   g_array_append_val(query, input);
 }
 
-void clearQuery(GArray *query){
+void clearQuery(GArray *query) {
   g_array_free(query, TRUE);
-  query = createQuery();
 }
 
 int count_lines_with_word_exec(const char *word, const char *filename) {
   int grep_to_wc[2];
   int wc_to_parent[2];
 
-  pipe(grep_to_wc);     // pipe grep and wc
-  pipe(wc_to_parent);   // pipe wc and parent
+  pipe(grep_to_wc);    // pipe grep and wc
+  pipe(wc_to_parent);  // pipe wc and parent
 
-  pid_t pid1 = fork(); // grep
+  pid_t pid1 = fork();  // grep
   if (pid1 == 0) {
-      dup2(grep_to_wc[1], STDOUT_FILENO);
-      close(grep_to_wc[0]);
-      close(grep_to_wc[1]);
+    dup2(grep_to_wc[1], STDOUT_FILENO);
+    close(grep_to_wc[0]);
+    close(grep_to_wc[1]);
 
-      close(wc_to_parent[0]);
-      close(wc_to_parent[1]);
+    close(wc_to_parent[0]);
+    close(wc_to_parent[1]);
 
-      execlp("grep", "grep", word, filename, NULL);
-      perror("execlp grep");
-      exit(1);
+    execlp("grep", "grep", word, filename, NULL);
+    perror("execlp grep");
+    exit(1);
   }
 
-  pid_t pid2 = fork(); // wc
+  pid_t pid2 = fork();  // wc
   if (pid2 == 0) {
-      dup2(grep_to_wc[0], STDIN_FILENO);
-      dup2(wc_to_parent[1], STDOUT_FILENO);
-      close(grep_to_wc[0]);
-      close(grep_to_wc[1]);
+    dup2(grep_to_wc[0], STDIN_FILENO);
+    dup2(wc_to_parent[1], STDOUT_FILENO);
+    close(grep_to_wc[0]);
+    close(grep_to_wc[1]);
 
-      close(wc_to_parent[0]);
-      close(wc_to_parent[1]);
+    close(wc_to_parent[0]);
+    close(wc_to_parent[1]);
 
-      execlp("wc", "wc", "-l", NULL);
-      perror("execlp wc");
-      exit(1);
+    execlp("wc", "wc", "-l", NULL);
+    perror("execlp wc");
+    exit(1);
   }
 
   close(grep_to_wc[0]);
   close(grep_to_wc[1]);
-  close(wc_to_parent[1]); // reads only
+  close(wc_to_parent[1]);  // reads only
 
   // reads output
   char buffer[10];
   int count = 0;
   if (read(wc_to_parent[0], buffer, sizeof(buffer)) > 0) {
-      count = atoi(buffer);
+    count = atoi(buffer);
   }
 
   close(wc_to_parent[0]);
@@ -117,8 +115,8 @@ int count_lines_with_word_exec(const char *word, const char *filename) {
 
 void print_CachePriority_garray(GArray *array) {
   if (!array) {
-      write(1, "Array is NULL\n", 14);
-      return;
+    write(1, "Array is NULL\n", 14);
+    return;
   }
 
   char buffer[64];
@@ -127,13 +125,13 @@ void print_CachePriority_garray(GArray *array) {
   write(1, buffer, strlen(buffer));
 
   for (guint i = 0; i < array->len; i++) {
-      CachePriority value = g_array_index(array, CachePriority, i);
-      snprintf(buffer, sizeof(buffer), "%d", value.key);
-      write(1, buffer, strlen(buffer));
+    CachePriority value = g_array_index(array, CachePriority, i);
+    snprintf(buffer, sizeof(buffer), "%d", value.key);
+    write(1, buffer, strlen(buffer));
 
-      if (i < array->len - 1) {
-          write(1, ", ", 2);
-      }
+    if (i < array->len - 1) {
+      write(1, ", ", 2);
+    }
   }
 
   write(1, "]\n", 2);
