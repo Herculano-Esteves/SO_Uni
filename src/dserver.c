@@ -68,7 +68,6 @@ int main(int argc, char *argv[]) {
   close(fds_read_server[1]);
   close(fds_execution_server[0]);
 
-
   int loop = 1;
   int query_control = 1;
   while (loop) {
