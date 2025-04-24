@@ -17,7 +17,7 @@ typedef enum {
 
 typedef struct {
   char command[3];
-  char title[201];  // will be used as input but also the line of output
+  char title[201];
   char authors[201];
   char year[5];
   char path[65];
@@ -27,8 +27,10 @@ typedef struct {
 
 typedef struct {
   char command[3];
-  char text[30];
-  int nubers[300];
+  char text[501];
+  int numbers[300];
+  int count;
+  TaskState state;
 } MessageToClient;
 
 int createFifo(const char *path);
@@ -36,6 +38,8 @@ int createFifo(const char *path);
 int openFifo(const char *path, const int mode);
 
 Message initMessage();
+
+MessageToClient initMessageToClient();
 
 GArray *createQuery();
 
@@ -46,5 +50,7 @@ void clearQuery(GArray *query);
 int count_lines_with_word_exec(const char *word, const char *filename);
 
 void print_CachePriority_garray(GArray *array);
+
+char *garray_to_string(GArray *array);
 
 #endif  // UTILS_H
