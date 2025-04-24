@@ -6,10 +6,10 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "sys/wait.h"
-#include "utils.h"
 #include "execute.h"
 #include "read.h"
+#include "sys/wait.h"
+#include "utils.h"
 
 int main(int argc, char *argv[]) {
   if (argc < 3) {
@@ -17,14 +17,12 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  
   write(1, "-- Server started --\n", 22);
   char output[256];
   snprintf(output, 256, "[INFO] Document folder: %s\n", argv[1]);
   write(1, output, strlen(output));
   snprintf(output, 256, "[INFO] Cache size: %s\n", argv[2]);
   write(1, output, strlen(output));
-  
   // create fifo for server
   if (createFifo(SERVER_FIFO_PATH) != 0) {
     printf("Error creating fifo\n");
@@ -32,10 +30,10 @@ int main(int argc, char *argv[]) {
   }
 
   int pid_read, pid_execute;
-  
+
   int fds_read_server[2];
   pipe(fds_read_server);
-  
+
   // Start reader process (dclient -> dserver/reader)
   pid_read = fork();
   if (pid_read == 0) {
@@ -50,10 +48,10 @@ int main(int argc, char *argv[]) {
 
   int fds_execution_server[2];
   pipe(fds_execution_server);
-  
+
   // Start database and execution prosses (dserver/parent -> dserver/database | dserver/database -> dclient | dserver/database -> dserver/parent)
   pid_execute = fork();
-  if(pid_execute == 0){
+  if (pid_execute == 0) {
     write(1, "Execute was created\n", 21);
     // close unused pipe end
     close(fds_read_server[0]);
@@ -69,45 +67,51 @@ int main(int argc, char *argv[]) {
   // close unused pipe end
   close(fds_read_server[1]);
   close(fds_execution_server[0]);
-    
-  GArray* query = createQuery();
-  
+
   int loop = 1;
   int query_control = 1;
   while (loop) {
+    GArray *query = createQuery();
     // INPUTS
     Message input = initMessage();
     if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
-      if(input.state == STATE_CLOSE) {
+      if (input.state == STATE_CLOSE) {
         loop = 0;
       }
-      if(input.state == STATE_EMPTY_PROCESS){
+      if (input.state == STATE_EMPTY_PROCESS) {
         query_control = 1;
       } else {
-        printf("Adicionado a query: PID: %d, Command: %s\n", input.pid, input.command);
+        printf(
+            "Adicionado a query: PID: %d, Command: %s\n", input.pid,
+            input.command
+        );
         // add to query
-        addToQuery(query,input);
+        addToQuery(query, input);
       }
     }
 
     // QUERIES
-    if(query->len > 0 && query_control) {
+    if (query->len > 0 && query_control) {
       query_control = 0;
-      printf("QUERIES a ir fazer: %d\n",query->len);
-      for(int i = 0; i < query->len; i++){
+      printf("QUERIES a ir fazer: %d\n", query->len);
+      for (int i = 0; i < query->len; i++) {
         Message input_execute = g_array_index(query, Message, i);
-        if(i + 1 < query->len && input_execute.state != STATE_CLOSE) input_execute.state = STATE_MORE;
-        else input_execute.state = STATE_LAST;
+        if (input_execute.state != STATE_CLOSE) {
+          if (i + 1 < query->len)
+            input_execute.state = STATE_MORE;
+          else
+            input_execute.state = STATE_LAST;
+        }
         write(fds_execution_server[1], &input_execute, sizeof(Message));
       }
       printf("QUERIES feitas\n");
       clearQuery(query);
     }
   }
-  
+
   close(fds_execution_server[1]);
   close(fds_read_server[0]);
-  
+
   waitpid(pid_execute, NULL, 0);
   waitpid(pid_read, NULL, 0);
 
@@ -115,26 +119,15 @@ int main(int argc, char *argv[]) {
   return 0;
 }
 
-
-
-
-
-
-
-
-
-
 int input_file(char *base_path) {
   write(1, "Enter file name:\n", 18);
   char filename[64] = {0};
   read(0, filename, sizeof(filename));
-  
   char *newline = strchr(filename, '\n');
   if (newline) *newline = '\0';
 
   char filepath[256];
   snprintf(filepath, sizeof(filepath), "%s/%s", base_path, filename);
-  
   return open_file(filepath);
 }
 

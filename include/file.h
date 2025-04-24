@@ -3,7 +3,10 @@
 
 #include "utils.h"
 
-#define FILE_MAX_WRITE 100
+#define FILE_MAX_WRITE 10
+
+#define PATH_TO_WRITE "tmp/data.out"
+#define PATH_TO_SERVER "tmp/server.out"
 
 typedef struct {
   int index;
@@ -16,29 +19,49 @@ typedef struct {
 typedef struct {
   int ocupied;
   int index[FILE_MAX_WRITE];
+  int next;
 } FileInfo;
+
+typedef struct {
+  int prevIndex;
+  int minIndex;
+} ServerCache;
 
 MetaInfo initMetaInfo();
 
 FileInfo initFileInfo();
 
-void add_MetaInfo_to_file(int index, Message *input_execute);
+char *metainfo_to_string(const MetaInfo *info);
 
-void remove_MetaInfo_to_file(int index);
+Message *metainfo_to_message(MetaInfo *meta);
 
-char* metainfo_to_string(const MetaInfo *info);
+char *fileinfo_to_string(const FileInfo *info);
 
-char* fileinfo_to_string(const FileInfo *info);
-
-int fill_metainfo(MetaInfo *info, int index, const char *title, const char *authors,
-  const char *year, const char *path);
+int fill_metainfo(
+    MetaInfo *info, int index, const char *title, const char *authors,
+    const char *year, const char *path
+);
 
 int write_MetaInfo_to_file(const char *filename, MetaInfo *data, int pos);
 
 int read_MetaInfo_from_file(const char *filename, MetaInfo *data, int pos);
 
-int write_FileInfo_to_file(const char *filename, FileInfo *data);
+int write_FileInfo_to_file(const char *filename, FileInfo *data, int pos);
 
-int read_FileInfo_from_file(const char *filename, FileInfo *data);
+int read_FileInfo_from_file(const char *filename, FileInfo *data, int pos);
+
+int write_message_to_file_with_index(
+    const char *file_path, Message *input_execute, int *index
+);
+
+MetaInfo find_metainfo_from_file(const char *file_path, int index);
+
+int remove_metainfo_from_file(const char *file_path, int index);
+
+int load_server(ServerCache *server_cache);
+
+ServerCache initServerCache();
+
+int save_server(ServerCache *server_cache);
 
 #endif  // FILE_H

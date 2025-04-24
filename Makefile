@@ -11,7 +11,7 @@ dclient: bin/dclient
 folders:
 	@mkdir -p src include obj bin tmp
 
-bin/dserver: obj/dserver.o obj/utils.o obj/execute.o obj/read.o obj/file.o
+bin/dserver: obj/dserver.o obj/utils.o obj/execute.o obj/read.o obj/file.o obj/cache.o
 	$(CC) $^ -o $@ $(LDFLAGS)
 
 bin/dclient: obj/dclient.o obj/utils.o
