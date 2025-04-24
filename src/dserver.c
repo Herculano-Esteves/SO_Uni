@@ -23,7 +23,6 @@ int main(int argc, char *argv[]) {
   write(1, output, strlen(output));
   snprintf(output, 256, "[INFO] Cache size: %s\n", argv[2]);
   write(1, output, strlen(output));
-
   // create fifo for server
   if (createFifo(SERVER_FIFO_PATH) != 0) {
     printf("Error creating fifo\n");
@@ -125,13 +124,11 @@ int input_file(char *base_path) {
   write(1, "Enter file name:\n", 18);
   char filename[64] = {0};
   read(0, filename, sizeof(filename));
-
   char *newline = strchr(filename, '\n');
   if (newline) *newline = '\0';
 
   char filepath[256];
   snprintf(filepath, sizeof(filepath), "%s/%s", base_path, filename);
-
   return open_file(filepath);
 }
 

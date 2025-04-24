@@ -15,7 +15,6 @@ void readProgram(int fds_read_server) {
     write(1, "Error opening fifo\n", 20);
     _exit(1);
   }
-
   // read and loop parameters
   int loop = 1;
   while (loop) {
