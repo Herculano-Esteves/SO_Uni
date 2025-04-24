@@ -83,9 +83,8 @@ int write_message_to_file_with_index(
 MetaInfo find_metainfo_from_file(const char *file_path, int index) {
   MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
-  int loop = 1;
-  while (loop) {
-    read_FileInfo_from_file(file_path, &file, loop);
+  int loop = index/FILE_MAX_WRITE + 1;
+  if(read_FileInfo_from_file(file_path, &file, loop) == 0){
     for (int i = 0; i < FILE_MAX_WRITE; i++) {
       if (file.index[i] == index) {
         read_MetaInfo_from_file(
@@ -94,10 +93,6 @@ MetaInfo find_metainfo_from_file(const char *file_path, int index) {
         return meta;
       }
     }
-    if (file.next == 0)
-      loop = 0;
-    else
-      loop++;
   }
   write(1, "NAO ENCONTREI\n", 15);
   strcpy(meta.title, "Nothing in file");
