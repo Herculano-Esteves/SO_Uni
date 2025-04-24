@@ -25,6 +25,12 @@ typedef struct {
   TaskState state;
 } Message;
 
+typedef struct {
+  char command[3];
+  char text[30];
+  int nubers[300];
+} MessageToClient;
+
 int createFifo(const char *path);
 
 int openFifo(const char *path, const int mode);

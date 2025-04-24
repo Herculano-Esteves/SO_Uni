@@ -193,7 +193,7 @@ void task_s(
         char str1[300];
         snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
 
-        int count = count_lines_with_word_exec(input_execute->authors, str1);
+        int count = count_lines_with_word_exec(input_execute->title, str1);
         if (count > 0) {
           g_array_append_val(numbers, i);
         }

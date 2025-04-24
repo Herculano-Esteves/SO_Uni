@@ -102,18 +102,19 @@ MetaInfo find_metainfo_from_file(const char *file_path, int index) {
 int remove_metainfo_from_file(const char *file_path, int index) {
   FileInfo file = initFileInfo();
   int pos_meta = (index-1) / FILE_MAX_WRITE + 1;
-  read_FileInfo_from_file(file_path, &file, pos_meta);
-  for (int i = 0; i < FILE_MAX_WRITE; i++) {
-    if (file.index[i] == index) {
-      file.index[i] = 0;
-      file.ocupied--;
-      write_FileInfo_to_file(file_path, &file, pos_meta);
-      // test
-      char *filetemp2;
-      filetemp2 = fileinfo_to_string(&file);
-      write(1, filetemp2, strlen(filetemp2));
-      g_free(filetemp2);
-      return 1;
+  if (read_FileInfo_from_file(file_path, &file, pos_meta) == 0){
+    for (int i = 0; i < FILE_MAX_WRITE; i++) {
+      if (file.index[i] == index) {
+        file.index[i] = 0;
+        file.ocupied--;
+        write_FileInfo_to_file(file_path, &file, pos_meta);
+        // test
+        char *filetemp2;
+        filetemp2 = fileinfo_to_string(&file);
+        write(1, filetemp2, strlen(filetemp2));
+        g_free(filetemp2);
+        return 1;
+      }
     }
   }
   // test
