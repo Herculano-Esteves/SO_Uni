@@ -41,10 +41,7 @@ void executeProgram(
     input.state = STATE_MORE;
     while (input.state == STATE_MORE) {
       if ((read(fds_execution_server, &input, sizeof(Message))) > 0) {
-        if (input.state == STATE_CLOSE) {
-          strcpy(input.title, "Server is shutting down");
-          loop = 0;
-        }
+        if (input.state == STATE_CLOSE) loop = 0;
         addToQuery(query, input);
       }
     }
@@ -52,34 +49,44 @@ void executeProgram(
     for (int i = 0; i < query->len; i++) {
       int output_needed = 1;
       Message input_execute = g_array_index(query, Message, i);
+      MessageToClient new = initMessageToClient();
 
       if (strncmp(input_execute.command, "-a", 2) == 0) {
         task_a(&index, &input_execute, data, cache_keys, cache_size);
+        strcpy(new.text, input_execute.title);
       } else if (strncmp(input_execute.command, "-c", 2) == 0) {
         task_c(&input_execute, data, cache_keys, cache_size);
         print_CachePriority_garray(cache_keys);
+        snprintf(
+          new.text,
+          sizeof(new.text),
+          "Title: %s\nAuthors: %s\nYear: %s\nPath: %s",
+          input_execute.title,
+          input_execute.authors,
+          input_execute.year,
+          input_execute.path
+        );
       } else if (strncmp(input_execute.command, "-d", 2) == 0) {
         task_d(&input_execute, data, cache_keys);
+        strcpy(new.text, input_execute.title);
       } else if (strncmp(input_execute.command, "-l", 2) == 0) {
         task_l(&input_execute, data, argv, cache_keys, cache_size);
+        strcpy(new.text, input_execute.title);
       } else if (strncmp(input_execute.command, "-s", 2) == 0) {
         task_s(
             &input_execute, data, cache_keys, argv, &output_needed, cache_size,
             index
         );
+      } else if(strncmp(input_execute.command, "-f", 2) == 0){
+        strcpy(new.text, "Server is shutting down");
       }
       if (output_needed) {
         // open client fifo
         char client_fifo_name[50];
         sprintf(client_fifo_name, CLIENT "_%d", input_execute.pid);
         int fd_client = openFifo(client_fifo_name, O_WRONLY);
-        // temporary answer to client
 
-        input_execute.state = STATE_LAST;
-        // temporary answer to client
-        MessageToClient new = initMessageToClient();
         new.state = STATE_LAST;
-        strcpy(new.text,input_execute.title);
         write(fd_client, &new, sizeof(MessageToClient));
 
         close(fd_client);
