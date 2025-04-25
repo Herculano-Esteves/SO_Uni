@@ -11,6 +11,7 @@ typedef enum {
   STATE_NONE,
   STATE_CLOSE,
   STATE_EMPTY_PROCESS,
+  STATE_EMPTY_PROCESS_AND_CLOSE,
   STATE_MORE,
   STATE_LAST
 } TaskState;
@@ -46,6 +47,8 @@ GArray *createQuery();
 void addToQuery(GArray *query, Message input);
 
 void clearQuery(GArray *query);
+
+void freeQuery(GArray *query);
 
 int count_lines_with_word_exec(const char *word, const char *filename);
 

@@ -59,8 +59,6 @@ while IFS=$'\t' read -r filename title year authors; do
     ./bin/dclient -a "$title" "$authors" "$year" "$filename" &
     PIDS+=($!)
 
-    sleep 0.01
-
 done < <(tail -n +2 "$INPUT_FILE")
 
 # Wait for all background processes to complete

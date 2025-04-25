@@ -94,11 +94,10 @@ void executeProgram(
     }
 
     g_array_free(query, TRUE);
-    if (loop) {
-      Message input_empty = initMessage();
-      input_empty.state = STATE_EMPTY_PROCESS;
-      write(fds_read_server, &input_empty, sizeof(Message));
-    }
+    Message input_empty = initMessage();
+    if(loop) input_empty.state = STATE_EMPTY_PROCESS;
+    else input_empty.state = STATE_EMPTY_PROCESS_AND_CLOSE;
+    write(fds_read_server, &input_empty, sizeof(Message));
   }
 
   server_cache.prevIndex = index;

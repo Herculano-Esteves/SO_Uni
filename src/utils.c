@@ -64,6 +64,10 @@ void addToQuery(GArray *query, Message input) {
 }
 
 void clearQuery(GArray *query) {
+  g_array_set_size(query, 0);
+}
+
+void freeQuery(GArray *query) {
   g_array_free(query, TRUE);
 }
 

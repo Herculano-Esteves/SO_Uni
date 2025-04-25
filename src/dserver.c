@@ -70,12 +70,12 @@ int main(int argc, char *argv[]) {
 
   int loop = 1;
   int query_control = 1;
+  GArray *query = createQuery();
   while (loop) {
-    GArray *query = createQuery();
     // INPUTS
     Message input = initMessage();
     if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
-      if (input.state == STATE_CLOSE) {
+      if (input.state == STATE_EMPTY_PROCESS_AND_CLOSE) {
         loop = 0;
       }
       if (input.state == STATE_EMPTY_PROCESS) {
@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
     }
 
     // QUERIES
-    if (query->len > 0 && query_control) {
+    if (query->len > 0 && query_control && loop) {
       query_control = 0;
       printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
@@ -108,6 +108,8 @@ int main(int argc, char *argv[]) {
       clearQuery(query);
     }
   }
+
+  freeQuery(query);
 
   close(fds_execution_server[1]);
   close(fds_read_server[0]);
