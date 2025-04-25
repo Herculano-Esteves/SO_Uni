@@ -11,26 +11,13 @@
 void executeProgram(
     char *argv[], int fds_execution_server, int fds_read_server
 ) {
-  ServerCache server_cache = initServerCache();
-
-  load_server(&server_cache);
-
-  //test
-
-  FileInfo file = initFileInfo();
-
-  read_FileInfo_from_file(PATH_TO_WRITE, &file, 1);
-  char *filetemp1 = fileinfo_to_string(&file);
-  write(1, filetemp1, strlen(filetemp1));
-  g_free(filetemp1);
-
-  //test
-
-  printf("PID: %d\n", getpid());
   int cache_size = atoi(argv[2]);
-
+  ServerCache server_cache = initServerCache();
   GHashTable *data = init_cache_hashtable();
-  GArray *cache_keys = init_cache_keys();
+  GArray *cache_keys = init_cache_keys(cache_size);
+
+  load_server(&server_cache, cache_keys, cache_size);
+  load_cache(cache_keys, data);
 
   int index = server_cache.prevIndex;
   int loop = 1;
@@ -101,7 +88,9 @@ void executeProgram(
   }
 
   server_cache.prevIndex = index;
-  save_server(&server_cache);
+  server_cache.prevCache = cache_keys->len;
+  sort_cache_by_timestamp(cache_keys);
+  save_server(&server_cache, cache_keys);
   g_hash_table_destroy(data);
   g_array_free(cache_keys, TRUE);
 }

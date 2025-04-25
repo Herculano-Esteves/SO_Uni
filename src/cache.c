@@ -9,7 +9,7 @@ CachePriority initCachePriority() {
   return cache;
 }
 
-GArray *init_cache_keys() {
+GArray *init_cache_keys(int size) {
   GArray *cache_keys = g_array_new(FALSE, FALSE, sizeof(CachePriority));
   return cache_keys;
 }
@@ -18,6 +18,14 @@ GHashTable *init_cache_hashtable() {
   GHashTable *hashtable =
       g_hash_table_new_full(g_int_hash, g_int_equal, g_free, g_free);
   return hashtable;
+}
+
+void load_cache(GArray *cache_keys, GHashTable *table) {
+  for (int i = 0; i < cache_keys->len; i++) {
+    int index = g_array_index(cache_keys, CachePriority, i).key;
+    g_free(get_from_database(
+        cache_keys, table, index, cache_keys->len, 1));
+  }
 }
 
 Message *get_from_cache(GHashTable *table, int index, GArray *keys) {
@@ -139,4 +147,17 @@ void remove_unwanted_key_from_cache(GArray *keys, GHashTable *table) {
 int cache_contains(GHashTable *table, int index) {
   if (g_hash_table_contains(table, &index)) return 1;
   return 0;
+}
+
+gint compare_cache_priority(gconstpointer a, gconstpointer b) {
+  const CachePriority *cp1 = (const CachePriority *)a;
+  const CachePriority *cp2 = (const CachePriority *)b;
+
+  if (cp1->timestamp > cp2->timestamp) return -1;
+  if (cp1->timestamp < cp2->timestamp) return 1;
+  return 0;
+}
+
+void sort_cache_by_timestamp(GArray *cache_keys) {
+  g_array_sort(cache_keys, compare_cache_priority);
 }

@@ -6,6 +6,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "cache.h"
+
 MetaInfo initMetaInfo() {
   MetaInfo meta = {
       .index = -1, .title = "", .authors = "", .year = "", .path = ""
@@ -357,7 +359,7 @@ ServerCache initServerCache() {
   return server_cache;
 }
 
-int load_server(ServerCache *server_cache) {
+int load_server(ServerCache *server_cache, GArray *cache_keys, int size) {
   // Create in case it doesnt exist
   int fd = open(PATH_TO_SERVER, O_RDWR | O_CREAT, 0644);
   if (fd == -1) {
@@ -395,17 +397,36 @@ int load_server(ServerCache *server_cache) {
     server_cache->minIndex = 1;
     write(fd, server_cache, sizeof(ServerCache));
   } else {
-    snprintf(
-        logbuf, sizeof(logbuf), "TEM DE INDEX %d\n", server_cache->prevIndex
-    );
-    write(1, logbuf, sizeof(logbuf));
+
+    if (lseek(fd, sizeof(ServerCache), SEEK_SET) == (off_t)-1) {
+      write(1, "ERROR SEEKING FILE\n", 20);
+      close(fd);
+      return -1;
+    }
+
+    int real_size = 0;
+    if(server_cache->prevCache > size) real_size = size;
+    else real_size = server_cache->prevCache;
+
+    g_array_set_size(cache_keys, real_size);
+
+    bytes_read = read(fd, cache_keys->data, sizeof(CachePriority) * real_size);
+    if (bytes_read == -1) {
+      write(1, "ERROR READING FILE load_server\n", 32);
+      close(fd);
+      return -1;
+    }
+
+    snprintf(logbuf, sizeof(logbuf), "TEM DE INDEX %d\n", server_cache->prevIndex);
+    write(1, logbuf, strlen(logbuf));
+    
   }
 
   close(fd);
   return 0;
 }
 
-int save_server(ServerCache *server_cache) {
+int save_server(ServerCache *server_cache, GArray *cache_keys) {
   int fd = open(PATH_TO_SERVER, O_WRONLY | O_CREAT, 0644);
   if (fd == -1) {
     write(1, "ERROR OPENING FILE\n", 20);
@@ -420,6 +441,19 @@ int save_server(ServerCache *server_cache) {
 
   ssize_t bytes_written = write(fd, server_cache, sizeof(ServerCache));
   if (bytes_written == -1 || (size_t)bytes_written != sizeof(ServerCache)) {
+    write(1, "ERROR WRITING FILE\n", 20);
+    close(fd);
+    return -1;
+  }
+
+  if (lseek(fd, sizeof(ServerCache), SEEK_SET) == (off_t)-1) {
+    write(1, "ERROR SEEKING FILE\n", 20);
+    close(fd);
+    return -1;
+  }
+
+  bytes_written = write(fd, cache_keys->data, sizeof(CachePriority) * cache_keys->len);
+  if (bytes_written == -1 || (size_t)bytes_written != sizeof(CachePriority)) {
     write(1, "ERROR WRITING FILE\n", 20);
     close(fd);
     return -1;

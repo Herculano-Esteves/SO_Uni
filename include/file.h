@@ -25,6 +25,7 @@ typedef struct {
 typedef struct {
   int prevIndex;
   int minIndex;
+  int prevCache;
 } ServerCache;
 
 MetaInfo initMetaInfo();
@@ -58,10 +59,10 @@ MetaInfo find_metainfo_from_file(const char *file_path, int index);
 
 int remove_metainfo_from_file(const char *file_path, int index);
 
-int load_server(ServerCache *server_cache);
+int load_server(ServerCache *server_cache, GArray *cache_keys, int size);
 
 ServerCache initServerCache();
 
-int save_server(ServerCache *server_cache);
+int save_server(ServerCache *server_cache, GArray *cache_keys);
 
 #endif  // FILE_H

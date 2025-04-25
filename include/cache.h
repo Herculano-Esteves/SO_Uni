@@ -13,9 +13,11 @@ typedef struct {
 
 CachePriority initCachePriority();
 
-GArray *init_cache_keys();
+GArray *init_cache_keys(int size);
 
 GHashTable *init_cache_hashtable();
+
+void load_cache(GArray *cache_keys, GHashTable *table);
 
 Message *get_from_cache(GHashTable *table, int index, GArray *keys);
 
@@ -40,5 +42,9 @@ void remove_from_cache(GArray *keys, GHashTable *table, int index);
 void remove_unwanted_key_from_cache(GArray *keys, GHashTable *table);
 
 int cache_contains(GHashTable *table, int index);
+
+gint compare_cache_priority(gconstpointer a, gconstpointer b);
+
+void sort_cache_by_timestamp(GArray *cache_keys);
 
 #endif  // CACHE_H
