@@ -31,8 +31,8 @@ int openFifo(const char *path, const int mode) {
   return fd;
 }
 
-Message initMessage() {
-  Message msg = {
+MessageToServer initMessage() {
+  MessageToServer msg = {
       .command = "",
       .title = "",
       .authors = "",
@@ -55,11 +55,11 @@ MessageToClient initMessageToClient() {
 }
 
 GArray *createQuery() {
-  GArray *query = g_array_new(FALSE, FALSE, sizeof(Message));
+  GArray *query = g_array_new(FALSE, FALSE, sizeof(MessageToServer));
   return query;
 }
 
-void addToQuery(GArray *query, Message input) {
+void addToQuery(GArray *query, MessageToServer input) {
   g_array_append_val(query, input);
 }
 

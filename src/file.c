@@ -21,7 +21,7 @@ FileInfo initFileInfo() {
 }
 
 int write_message_to_file_with_index(
-    const char *file_path, Message *input_execute, int *index
+    const char *file_path, MessageToServer *input_execute, int *index
 ) {
   MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
@@ -251,8 +251,8 @@ int read_FileInfo_from_file(const char *filename, FileInfo *data, int pos) {
   return 0;
 }
 
-Message *metainfo_to_message(MetaInfo *meta) {
-  Message *msg = g_new(Message, 1);
+MessageToServer *metainfo_to_message(MetaInfo *meta) {
+  MessageToServer *msg = g_new(MessageToServer, 1);
   *msg = initMessage();
   strncpy(msg->title, meta->title, sizeof(msg->title));
   msg->title[sizeof(msg->title) - 1] = '\0';  // Ensure null-termination

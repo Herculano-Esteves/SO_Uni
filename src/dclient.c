@@ -21,7 +21,7 @@ int main(int argc, char *argv[]) {
   sprintf(client_fifo_name, CLIENT "_%d", pid);
   if (createFifo(client_fifo_name) < 0) _exit(1);
 
-  Message input = initMessage();
+  MessageToServer input = initMessage();
 
   input.state = STATE_NONE;
   input.pid = pid;
@@ -48,7 +48,7 @@ int main(int argc, char *argv[]) {
   }
 
   // send message to server
-  write(server_fd, &input, sizeof(Message));
+  write(server_fd, &input, sizeof(MessageToServer));
   close(server_fd);
 
   // fifo to recieve the task

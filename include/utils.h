@@ -24,7 +24,7 @@ typedef struct {
   char path[65];
   int pid;
   TaskState state;
-} Message;
+} MessageToServer;
 
 typedef struct {
   char command[3];
@@ -38,13 +38,13 @@ int createFifo(const char *path);
 
 int openFifo(const char *path, const int mode);
 
-Message initMessage();
+MessageToServer initMessage();
 
 MessageToClient initMessageToClient();
 
 GArray *createQuery();
 
-void addToQuery(GArray *query, Message input);
+void addToQuery(GArray *query, MessageToServer input);
 
 void clearQuery(GArray *query);
 

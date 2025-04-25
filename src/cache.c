@@ -28,15 +28,15 @@ void load_cache(GArray *cache_keys, GHashTable *table) {
   }
 }
 
-Message *get_from_cache(GHashTable *table, int index, GArray *keys) {
-  Message *r = g_new(Message, 1);
-  Message *temp = g_hash_table_lookup(table, &index);
+MessageToServer *get_from_cache(GHashTable *table, int index, GArray *keys) {
+  MessageToServer *r = g_new(MessageToServer, 1);
+  MessageToServer *temp = g_hash_table_lookup(table, &index);
   update_element_from_cache(keys, index);
   *r = *temp;
   return r;
 }
 
-Message *get_from_database(
+MessageToServer *get_from_database(
     GArray *keys, GHashTable *table, int index, int cache_sized,
     int update_cache
 ) {
@@ -44,7 +44,7 @@ Message *get_from_database(
   if (cache_contains(table, index)) {
     return get_from_cache(table, index, keys);
   }
-  Message *temp = g_new0(Message, 1);
+  MessageToServer *temp = g_new0(MessageToServer, 1);
   MetaInfo meta = find_metainfo_from_file(PATH_TO_WRITE, index);
   if (meta.index == -1)
     temp = NULL;
@@ -57,7 +57,7 @@ Message *get_from_database(
 }
 
 int insert_in_cache(
-    GArray *keys, GHashTable *table, Message *input_execute, int *index,
+    GArray *keys, GHashTable *table, MessageToServer *input_execute, int *index,
     int cache_size, int add_to_file
 ) {
   if (cache_size == keys->len) {
@@ -65,8 +65,8 @@ int insert_in_cache(
   }
 
   // alocate message
-  Message *new_msg = g_new0(Message, 1);
-  memcpy(new_msg, input_execute, sizeof(Message));
+  MessageToServer *new_msg = g_new0(MessageToServer, 1);
+  memcpy(new_msg, input_execute, sizeof(MessageToServer));
   // alocate key
 
   // FILE MANAGEMENT

@@ -19,15 +19,15 @@ GHashTable *init_cache_hashtable();
 
 void load_cache(GArray *cache_keys, GHashTable *table);
 
-Message *get_from_cache(GHashTable *table, int index, GArray *keys);
+MessageToServer *get_from_cache(GHashTable *table, int index, GArray *keys);
 
-Message *get_from_database(
+MessageToServer *get_from_database(
     GArray *keys, GHashTable *table, int index, int cache_sized,
     int update_cache
 );
 
 int insert_in_cache(
-    GArray *keys, GHashTable *table, Message *input_execute, int *index,
+    GArray *keys, GHashTable *table, MessageToServer *input_execute, int *index,
     int cache_size, int add_to_file
 );
 

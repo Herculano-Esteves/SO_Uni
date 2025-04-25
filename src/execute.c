@@ -24,10 +24,10 @@ void executeProgram(
   while (loop) {
     GArray *query = createQuery();
 
-    Message input = initMessage();
+    MessageToServer input = initMessage();
     input.state = STATE_MORE;
     while (input.state == STATE_MORE) {
-      if ((read(fds_execution_server, &input, sizeof(Message))) > 0) {
+      if ((read(fds_execution_server, &input, sizeof(MessageToServer))) > 0) {
         if (input.state == STATE_CLOSE) loop = 0;
         addToQuery(query, input);
       }
@@ -35,7 +35,7 @@ void executeProgram(
 
     for (int i = 0; i < query->len; i++) {
       int output_needed = 1;
-      Message input_execute = g_array_index(query, Message, i);
+      MessageToServer input_execute = g_array_index(query, MessageToServer, i);
       MessageToClient new = initMessageToClient();
 
       if (strncmp(input_execute.command, "-a", 2) == 0) {
@@ -81,10 +81,10 @@ void executeProgram(
     }
 
     g_array_free(query, TRUE);
-    Message input_empty = initMessage();
+    MessageToServer input_empty = initMessage();
     if(loop) input_empty.state = STATE_EMPTY_PROCESS;
     else input_empty.state = STATE_EMPTY_PROCESS_AND_CLOSE;
-    write(fds_read_server, &input_empty, sizeof(Message));
+    write(fds_read_server, &input_empty, sizeof(MessageToServer));
   }
 
   server_cache.prevIndex = index;
@@ -96,7 +96,7 @@ void executeProgram(
 }
 
 void task_a(
-    int *index, Message *input_execute, GHashTable *data, GArray *cache_keys,
+    int *index, MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
     int cache_size
 ) {
   int new_pos =
@@ -118,14 +118,14 @@ void task_a(
 }
 
 void task_c(
-    Message *input_execute, GHashTable *data, GArray *cache_keys,
+  MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
     int cached_size
 ) {
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -c <key>");
   } else {
     int key = atoi(input_execute->title);
-    Message *temp = get_from_database(cache_keys, data, key, cached_size, 1);
+    MessageToServer *temp = get_from_database(cache_keys, data, key, cached_size, 1);
     if (temp != NULL) {
       strcpy(input_execute->title, temp->title);
       strcpy(input_execute->authors, temp->authors);
@@ -137,7 +137,7 @@ void task_c(
   }
 }
 
-void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys) {
+void task_d(MessageToServer *input_execute, GHashTable *data, GArray *cache_keys) {
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -d <key>");
   } else {
@@ -154,14 +154,14 @@ void task_d(Message *input_execute, GHashTable *data, GArray *cache_keys) {
 }
 
 void task_l(
-    Message *input_execute, GHashTable *data, char *argv[], GArray *cache_keys,
+  MessageToServer *input_execute, GHashTable *data, char *argv[], GArray *cache_keys,
     int cached_size
 ) {
   if (input_execute->title[0] == '\0' || input_execute->authors[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -l <key_not_zero> <word>");
   } else {
     int key = atoi(input_execute->title);
-    Message *temp = get_from_database(cache_keys, data, key, cached_size, 1);
+    MessageToServer *temp = get_from_database(cache_keys, data, key, cached_size, 1);
     if (temp != NULL) {
       char str1[300];
       snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
@@ -179,7 +179,7 @@ void task_l(
 }
 
 void task_s(
-    Message *input_execute, GHashTable *data, GArray *cache_keys, char *argv[],
+  MessageToServer *input_execute, GHashTable *data, GArray *cache_keys, char *argv[],
     int *output_needed, int cache_size, int index
 ) {
   if (input_execute->title[0] == '\0') {
@@ -188,7 +188,7 @@ void task_s(
     GArray *numbers = g_array_new(FALSE, FALSE, sizeof(int));
 
     for (int i = 0; i < index; i++) {
-      Message *temp = get_from_database(cache_keys, data, i, cache_size, 0);
+      MessageToServer *temp = get_from_database(cache_keys, data, i, cache_size, 0);
       if (temp != NULL) {
         char str1[300];
         snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
