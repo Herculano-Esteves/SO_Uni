@@ -88,7 +88,7 @@ void executeProgram(
   }
 
   server_cache.prevIndex = index;
-  server_cache.prevCache = cache_keys->len;
+  server_cache.prevCacheSize = cache_keys->len;
   sort_cache_by_timestamp(cache_keys);
   save_server(&server_cache, cache_keys);
   g_hash_table_destroy(data);

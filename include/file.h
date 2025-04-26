@@ -24,8 +24,7 @@ typedef struct {
 
 typedef struct {
   int prevIndex;
-  int minIndex;
-  int prevCache;
+  int prevCacheSize;
 } ServerCache;
 
 MetaInfo initMetaInfo();

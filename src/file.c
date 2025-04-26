@@ -86,14 +86,13 @@ MetaInfo find_metainfo_from_file(const char *file_path, int index) {
   MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
   int pos_meta = (index-1) / FILE_MAX_WRITE + 1;
+  int index_new = (index-1) % FILE_MAX_WRITE;
   if (read_FileInfo_from_file(file_path, &file, pos_meta) == 0) {
-    for (int i = 0; i < FILE_MAX_WRITE; i++) {
-      if (file.index[i] == index) {
-        read_MetaInfo_from_file(
-            file_path, &meta, i + 1 + ((pos_meta - 1) * FILE_MAX_WRITE)
-        );
-        return meta;
-      }
+    if (file.index[index_new] == index) {
+      read_MetaInfo_from_file(
+          file_path, &meta, index_new + 1 + ((pos_meta - 1) * FILE_MAX_WRITE)
+      );
+      return meta;
     }
   }
   write(1, "NAO ENCONTREI\n", 15);
@@ -355,7 +354,7 @@ int fill_metainfo(
 }
 
 ServerCache initServerCache() {
-  ServerCache server_cache = {.prevIndex = 1, .minIndex = 1};
+  ServerCache server_cache = {.prevIndex = 1, .prevCacheSize = 0};
   return server_cache;
 }
 
@@ -394,7 +393,6 @@ int load_server(ServerCache *server_cache, GArray *cache_keys, int size) {
     write(1, logbuf, sizeof(logbuf));
 
     server_cache->prevIndex = 1;
-    server_cache->minIndex = 1;
     write(fd, server_cache, sizeof(ServerCache));
   } else {
 
@@ -405,8 +403,8 @@ int load_server(ServerCache *server_cache, GArray *cache_keys, int size) {
     }
 
     int real_size = 0;
-    if(server_cache->prevCache > size) real_size = size;
-    else real_size = server_cache->prevCache;
+    if(server_cache->prevCacheSize > size) real_size = size;
+    else real_size = server_cache->prevCacheSize;
 
     g_array_set_size(cache_keys, real_size);
 

@@ -28,7 +28,7 @@ typedef struct {
 
 typedef struct {
   char command[3];
-  char text[501];
+  char text[520];
   int numbers[300];
   int count;
   TaskState state;
