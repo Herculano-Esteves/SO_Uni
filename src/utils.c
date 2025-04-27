@@ -31,8 +31,8 @@ int openFifo(const char *path, const int mode) {
   return fd;
 }
 
-Message initMessage() {
-  Message msg = {
+MessageToServer initMessage() {
+  MessageToServer msg = {
       .command = "",
       .title = "",
       .authors = "",
@@ -44,16 +44,27 @@ Message initMessage() {
   return msg;
 }
 
+MessageToClient initMessageToClient() {
+  MessageToClient msg = {
+      .command = "", .text = "", .numbers = {0}, .state = STATE_NONE
+  };
+  return msg;
+}
+
 GArray *createQuery() {
-  GArray *query = g_array_new(FALSE, FALSE, sizeof(Message));
+  GArray *query = g_array_new(FALSE, FALSE, sizeof(MessageToServer));
   return query;
 }
 
-void addToQuery(GArray *query, Message input) {
+void addToQuery(GArray *query, MessageToServer input) {
   g_array_append_val(query, input);
 }
 
 void clearQuery(GArray *query) {
+  g_array_set_size(query, 0);
+}
+
+void freeQuery(GArray *query) {
   g_array_free(query, TRUE);
 }
 
@@ -135,4 +146,40 @@ void print_CachePriority_garray(GArray *array) {
   }
 
   write(1, "]\n", 2);
+}
+
+char *garray_to_string(GArray *array) {
+  // Calculate the length of the string we will need
+  int len = 2;  // for the '[' and ']'
+  for (guint i = 0; i < array->len; i++) {
+    len += snprintf(
+        NULL, 0, "%d", g_array_index(array, int, i)
+    );  // Get the length of each integer as a string
+    if (i < array->len - 1) {
+      len += 2;  // Account for the comma and space between numbers
+    }
+  }
+
+  // Allocate memory for the string
+  char *result = (char *)malloc(len + 1);  // +1 for the null terminator
+  if (!result) {
+    return NULL;  // Return NULL if memory allocation fails
+  }
+
+  // Start the string with the opening bracket
+  char *ptr = result;
+  ptr += sprintf(ptr, "[");
+
+  // Add each number from the GArray to the string
+  for (guint i = 0; i < array->len; i++) {
+    ptr += sprintf(ptr, "%d", g_array_index(array, int, i));
+    if (i < array->len - 1) {
+      ptr += sprintf(ptr, ", ");  // Add the comma and space between elements
+    }
+  }
+
+  // End the string with the closing bracket
+  sprintf(ptr, "]");
+
+  return result;
 }

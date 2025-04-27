@@ -9,7 +9,7 @@ CachePriority initCachePriority() {
   return cache;
 }
 
-GArray *init_cache_keys() {
+GArray *init_cache_keys(int size) {
   GArray *cache_keys = g_array_new(FALSE, FALSE, sizeof(CachePriority));
   return cache_keys;
 }
@@ -20,15 +20,22 @@ GHashTable *init_cache_hashtable() {
   return hashtable;
 }
 
-Message *get_from_cache(GHashTable *table, int index, GArray *keys) {
-  Message *r = g_new(Message, 1);
-  Message *temp = g_hash_table_lookup(table, &index);
+void load_cache(GArray *cache_keys, GHashTable *table) {
+  for (int i = 0; i < cache_keys->len; i++) {
+    int index = g_array_index(cache_keys, CachePriority, i).key;
+    g_free(get_from_database(cache_keys, table, index, cache_keys->len, 1));
+  }
+}
+
+MessageToServer *get_from_cache(GHashTable *table, int index, GArray *keys) {
+  MessageToServer *r = g_new(MessageToServer, 1);
+  MessageToServer *temp = g_hash_table_lookup(table, &index);
   update_element_from_cache(keys, index);
   *r = *temp;
   return r;
 }
 
-Message *get_from_database(
+MessageToServer *get_from_database(
     GArray *keys, GHashTable *table, int index, int cache_sized,
     int update_cache
 ) {
@@ -36,7 +43,7 @@ Message *get_from_database(
   if (cache_contains(table, index)) {
     return get_from_cache(table, index, keys);
   }
-  Message *temp = g_new0(Message, 1);
+  MessageToServer *temp = g_new0(MessageToServer, 1);
   MetaInfo meta = find_metainfo_from_file(PATH_TO_WRITE, index);
   if (meta.index == -1)
     temp = NULL;
@@ -49,7 +56,7 @@ Message *get_from_database(
 }
 
 int insert_in_cache(
-    GArray *keys, GHashTable *table, Message *input_execute, int *index,
+    GArray *keys, GHashTable *table, MessageToServer *input_execute, int *index,
     int cache_size, int add_to_file
 ) {
   if (cache_size == keys->len) {
@@ -57,8 +64,8 @@ int insert_in_cache(
   }
 
   // alocate message
-  Message *new_msg = g_new0(Message, 1);
-  memcpy(new_msg, input_execute, sizeof(Message));
+  MessageToServer *new_msg = g_new0(MessageToServer, 1);
+  memcpy(new_msg, input_execute, sizeof(MessageToServer));
   // alocate key
 
   // FILE MANAGEMENT
@@ -139,4 +146,17 @@ void remove_unwanted_key_from_cache(GArray *keys, GHashTable *table) {
 int cache_contains(GHashTable *table, int index) {
   if (g_hash_table_contains(table, &index)) return 1;
   return 0;
+}
+
+gint compare_cache_priority(gconstpointer a, gconstpointer b) {
+  const CachePriority *cp1 = (const CachePriority *)a;
+  const CachePriority *cp2 = (const CachePriority *)b;
+
+  if (cp1->timestamp > cp2->timestamp) return -1;
+  if (cp1->timestamp < cp2->timestamp) return 1;
+  return 0;
+}
+
+void sort_cache_by_timestamp(GArray *cache_keys) {
+  g_array_sort(cache_keys, compare_cache_priority);
 }

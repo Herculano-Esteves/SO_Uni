@@ -11,34 +11,49 @@ typedef enum {
   STATE_NONE,
   STATE_CLOSE,
   STATE_EMPTY_PROCESS,
+  STATE_EMPTY_PROCESS_AND_CLOSE,
   STATE_MORE,
   STATE_LAST
 } TaskState;
 
 typedef struct {
   char command[3];
-  char title[201];  // will be used as input but also the line of output
+  char title[201];
   char authors[201];
   char year[5];
   char path[65];
   int pid;
   TaskState state;
-} Message;
+} MessageToServer;
+
+typedef struct {
+  char command[3];
+  char text[520];
+  int numbers[300];
+  int count;
+  TaskState state;
+} MessageToClient;
 
 int createFifo(const char *path);
 
 int openFifo(const char *path, const int mode);
 
-Message initMessage();
+MessageToServer initMessage();
+
+MessageToClient initMessageToClient();
 
 GArray *createQuery();
 
-void addToQuery(GArray *query, Message input);
+void addToQuery(GArray *query, MessageToServer input);
 
 void clearQuery(GArray *query);
+
+void freeQuery(GArray *query);
 
 int count_lines_with_word_exec(const char *word, const char *filename);
 
 void print_CachePriority_garray(GArray *array);
+
+char *garray_to_string(GArray *array);
 
 #endif  // UTILS_H

@@ -24,7 +24,7 @@ typedef struct {
 
 typedef struct {
   int prevIndex;
-  int minIndex;
+  int prevCacheSize;
 } ServerCache;
 
 MetaInfo initMetaInfo();
@@ -33,7 +33,7 @@ FileInfo initFileInfo();
 
 char *metainfo_to_string(const MetaInfo *info);
 
-Message *metainfo_to_message(MetaInfo *meta);
+MessageToServer *metainfo_to_message(MetaInfo *meta);
 
 char *fileinfo_to_string(const FileInfo *info);
 
@@ -51,17 +51,17 @@ int write_FileInfo_to_file(const char *filename, FileInfo *data, int pos);
 int read_FileInfo_from_file(const char *filename, FileInfo *data, int pos);
 
 int write_message_to_file_with_index(
-    const char *file_path, Message *input_execute, int *index
+    const char *file_path, MessageToServer *input_execute, int *index
 );
 
 MetaInfo find_metainfo_from_file(const char *file_path, int index);
 
 int remove_metainfo_from_file(const char *file_path, int index);
 
-int load_server(ServerCache *server_cache);
+int load_server(ServerCache *server_cache, GArray *cache_keys, int size);
 
 ServerCache initServerCache();
 
-int save_server(ServerCache *server_cache);
+int save_server(ServerCache *server_cache, GArray *cache_keys);
 
 #endif  // FILE_H

@@ -70,12 +70,12 @@ int main(int argc, char *argv[]) {
 
   int loop = 1;
   int query_control = 1;
+  GArray *query = createQuery();
   while (loop) {
-    GArray *query = createQuery();
     // INPUTS
-    Message input = initMessage();
-    if ((read(fds_read_server[0], &input, sizeof(Message))) > 0) {
-      if (input.state == STATE_CLOSE) {
+    MessageToServer input = initMessage();
+    if ((read(fds_read_server[0], &input, sizeof(MessageToServer))) > 0) {
+      if (input.state == STATE_EMPTY_PROCESS_AND_CLOSE) {
         loop = 0;
       }
       if (input.state == STATE_EMPTY_PROCESS) {
@@ -91,23 +91,26 @@ int main(int argc, char *argv[]) {
     }
 
     // QUERIES
-    if (query->len > 0 && query_control) {
+    if (query->len > 0 && query_control && loop) {
       query_control = 0;
       printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
-        Message input_execute = g_array_index(query, Message, i);
+        MessageToServer input_execute =
+            g_array_index(query, MessageToServer, i);
         if (input_execute.state != STATE_CLOSE) {
           if (i + 1 < query->len)
             input_execute.state = STATE_MORE;
           else
             input_execute.state = STATE_LAST;
         }
-        write(fds_execution_server[1], &input_execute, sizeof(Message));
+        write(fds_execution_server[1], &input_execute, sizeof(MessageToServer));
       }
       printf("QUERIES feitas\n");
       clearQuery(query);
     }
   }
+
+  freeQuery(query);
 
   close(fds_execution_server[1]);
   close(fds_read_server[0]);

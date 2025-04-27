@@ -21,7 +21,7 @@ int main(int argc, char *argv[]) {
   sprintf(client_fifo_name, CLIENT "_%d", pid);
   if (createFifo(client_fifo_name) < 0) _exit(1);
 
-  Message input = initMessage();
+  MessageToServer input = initMessage();
 
   input.state = STATE_NONE;
   input.pid = pid;
@@ -48,8 +48,7 @@ int main(int argc, char *argv[]) {
   }
 
   // send message to server
-  write(1, "-- Client started --\n", 22);
-  write(server_fd, &input, sizeof(Message));
+  write(server_fd, &input, sizeof(MessageToServer));
   close(server_fd);
 
   // fifo to recieve the task
@@ -59,19 +58,27 @@ int main(int argc, char *argv[]) {
     _exit(1);
   }
 
+  MessageToClient output = initMessageToClient();
+  GArray *intarray = g_array_new(FALSE, FALSE, sizeof(int));
   int loop = 1;
   while (loop) {
-    if (read(client_fd, &input, sizeof(Message)) > 0) {
-      printf(
-          "Title: %s\n"
-          "Authors: %s\n"
-          "Year: %s\n"
-          "Path: %s\n",
-          input.title, input.authors, input.year, input.path
-      );
-      if (input.state == STATE_LAST) loop = 0;
+    if (read(client_fd, &output, sizeof(MessageToClient)) > 0) {
+      g_array_append_vals(intarray, output.numbers, output.count);
+      if (output.state == STATE_LAST) loop = 0;
     }
   }
+
+  if (strcmp(output.command, "-s") == 0) {
+    char *buff = garray_to_string(intarray);
+    write(1, buff, strlen(buff));
+    write(1, "\n", 1);
+    g_free(buff);
+  } else {
+    write(1, output.text, strlen(output.text));
+    write(1, "\n", 1);
+  }
+
+  g_array_free(intarray, TRUE);
 
   if (unlink(client_fifo_name) < 0) {
     printf("Error unlinking fifo\n");
