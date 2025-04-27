@@ -68,8 +68,8 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  if(strcmp(output.command, "-s") == 0) {
-    char* buff = garray_to_string(intarray);
+  if (strcmp(output.command, "-s") == 0) {
+    char *buff = garray_to_string(intarray);
     write(1, buff, strlen(buff));
     write(1, "\n", 1);
     g_free(buff);

@@ -95,7 +95,8 @@ int main(int argc, char *argv[]) {
       query_control = 0;
       printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
-        MessageToServer input_execute = g_array_index(query, MessageToServer, i);
+        MessageToServer input_execute =
+            g_array_index(query, MessageToServer, i);
         if (input_execute.state != STATE_CLOSE) {
           if (i + 1 < query->len)
             input_execute.state = STATE_MORE;

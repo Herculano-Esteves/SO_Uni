@@ -45,13 +45,9 @@ void executeProgram(
         task_c(&input_execute, data, cache_keys, cache_size);
         print_CachePriority_garray(cache_keys);
         snprintf(
-          new.text,
-          sizeof(new.text),
-          "Title: %s\nAuthors: %s\nYear: %s\nPath: %s",
-          input_execute.title,
-          input_execute.authors,
-          input_execute.year,
-          input_execute.path
+            new.text, sizeof(new.text),
+            "Title: %s\nAuthors: %s\nYear: %s\nPath: %s", input_execute.title,
+            input_execute.authors, input_execute.year, input_execute.path
         );
       } else if (strncmp(input_execute.command, "-d", 2) == 0) {
         task_d(&input_execute, data, cache_keys);
@@ -64,7 +60,7 @@ void executeProgram(
             &input_execute, data, cache_keys, argv, &output_needed, cache_size,
             index
         );
-      } else if(strncmp(input_execute.command, "-f", 2) == 0){
+      } else if (strncmp(input_execute.command, "-f", 2) == 0) {
         strcpy(new.text, "Server is shutting down");
       }
       if (output_needed) {
@@ -82,8 +78,10 @@ void executeProgram(
 
     g_array_free(query, TRUE);
     MessageToServer input_empty = initMessage();
-    if(loop) input_empty.state = STATE_EMPTY_PROCESS;
-    else input_empty.state = STATE_EMPTY_PROCESS_AND_CLOSE;
+    if (loop)
+      input_empty.state = STATE_EMPTY_PROCESS;
+    else
+      input_empty.state = STATE_EMPTY_PROCESS_AND_CLOSE;
     write(fds_read_server, &input_empty, sizeof(MessageToServer));
   }
 
@@ -96,8 +94,8 @@ void executeProgram(
 }
 
 void task_a(
-    int *index, MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
-    int cache_size
+    int *index, MessageToServer *input_execute, GHashTable *data,
+    GArray *cache_keys, int cache_size
 ) {
   int new_pos =
       insert_in_cache(cache_keys, data, input_execute, index, cache_size, 1);
@@ -118,14 +116,15 @@ void task_a(
 }
 
 void task_c(
-  MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
+    MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
     int cached_size
 ) {
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -c <key>");
   } else {
     int key = atoi(input_execute->title);
-    MessageToServer *temp = get_from_database(cache_keys, data, key, cached_size, 1);
+    MessageToServer *temp =
+        get_from_database(cache_keys, data, key, cached_size, 1);
     if (temp != NULL) {
       strcpy(input_execute->title, temp->title);
       strcpy(input_execute->authors, temp->authors);
@@ -137,7 +136,9 @@ void task_c(
   }
 }
 
-void task_d(MessageToServer *input_execute, GHashTable *data, GArray *cache_keys) {
+void task_d(
+    MessageToServer *input_execute, GHashTable *data, GArray *cache_keys
+) {
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -d <key>");
   } else {
@@ -154,14 +155,15 @@ void task_d(MessageToServer *input_execute, GHashTable *data, GArray *cache_keys
 }
 
 void task_l(
-  MessageToServer *input_execute, GHashTable *data, char *argv[], GArray *cache_keys,
-    int cached_size
+    MessageToServer *input_execute, GHashTable *data, char *argv[],
+    GArray *cache_keys, int cached_size
 ) {
   if (input_execute->title[0] == '\0' || input_execute->authors[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -l <key_not_zero> <word>");
   } else {
     int key = atoi(input_execute->title);
-    MessageToServer *temp = get_from_database(cache_keys, data, key, cached_size, 1);
+    MessageToServer *temp =
+        get_from_database(cache_keys, data, key, cached_size, 1);
     if (temp != NULL) {
       char str1[300];
       snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
@@ -179,8 +181,8 @@ void task_l(
 }
 
 void task_s(
-  MessageToServer *input_execute, GHashTable *data, GArray *cache_keys, char *argv[],
-    int *output_needed, int cache_size, int index
+    MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
+    char *argv[], int *output_needed, int cache_size, int index
 ) {
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -s <word>");
@@ -188,7 +190,8 @@ void task_s(
     GArray *numbers = g_array_new(FALSE, FALSE, sizeof(int));
 
     for (int i = 0; i < index; i++) {
-      MessageToServer *temp = get_from_database(cache_keys, data, i, cache_size, 0);
+      MessageToServer *temp =
+          get_from_database(cache_keys, data, i, cache_size, 0);
       if (temp != NULL) {
         char str1[300];
         snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
@@ -209,22 +212,22 @@ void task_s(
     int sent = 0;
 
     while (sent < total) {
-        MessageToClient msg;
-        memset(&msg, 0, sizeof(MessageToClient)); // Clear structure
+      MessageToClient msg;
+      memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
 
-        strcpy(msg.command, input_execute->command);
-        msg.count = (total - sent) > 300 ? 300 : (total - sent);
+      strcpy(msg.command, input_execute->command);
+      msg.count = (total - sent) > 300 ? 300 : (total - sent);
 
-        for (int i = 0; i < msg.count; ++i) {
-            msg.numbers[i] = g_array_index(numbers, int, sent + i);
-        }
+      for (int i = 0; i < msg.count; ++i) {
+        msg.numbers[i] = g_array_index(numbers, int, sent + i);
+      }
 
-        msg.state = (sent + msg.count < total) ? STATE_MORE : STATE_LAST;
+      msg.state = (sent + msg.count < total) ? STATE_MORE : STATE_LAST;
 
-        // send msg to client here
-        write(fd_client, &msg, sizeof(MessageToClient));
+      // send msg to client here
+      write(fd_client, &msg, sizeof(MessageToClient));
 
-        sent += msg.count;
+      sent += msg.count;
     }
 
     close(fd_client);

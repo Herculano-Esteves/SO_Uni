@@ -85,8 +85,8 @@ int write_message_to_file_with_index(
 MetaInfo find_metainfo_from_file(const char *file_path, int index) {
   MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
-  int pos_meta = (index-1) / FILE_MAX_WRITE + 1;
-  int index_new = (index-1) % FILE_MAX_WRITE;
+  int pos_meta = (index - 1) / FILE_MAX_WRITE + 1;
+  int index_new = (index - 1) % FILE_MAX_WRITE;
   if (read_FileInfo_from_file(file_path, &file, pos_meta) == 0) {
     if (file.index[index_new] == index) {
       read_MetaInfo_from_file(
@@ -102,9 +102,9 @@ MetaInfo find_metainfo_from_file(const char *file_path, int index) {
 
 int remove_metainfo_from_file(const char *file_path, int index) {
   FileInfo file = initFileInfo();
-  int pos_meta = (index-1) / FILE_MAX_WRITE + 1;
-  int index_new = (index-1) % FILE_MAX_WRITE;
-  if (read_FileInfo_from_file(file_path, &file, pos_meta) == 0){
+  int pos_meta = (index - 1) / FILE_MAX_WRITE + 1;
+  int index_new = (index - 1) % FILE_MAX_WRITE;
+  if (read_FileInfo_from_file(file_path, &file, pos_meta) == 0) {
     if (file.index[index_new] == index) {
       file.index[index_new] = 0;
       file.ocupied--;
@@ -394,7 +394,6 @@ int load_server(ServerCache *server_cache, GArray *cache_keys, int size) {
     server_cache->prevIndex = 1;
     write(fd, server_cache, sizeof(ServerCache));
   } else {
-
     if (lseek(fd, sizeof(ServerCache), SEEK_SET) == (off_t)-1) {
       write(1, "ERROR SEEKING FILE\n", 20);
       close(fd);
@@ -402,8 +401,10 @@ int load_server(ServerCache *server_cache, GArray *cache_keys, int size) {
     }
 
     int real_size = 0;
-    if(server_cache->prevCacheSize > size) real_size = size;
-    else real_size = server_cache->prevCacheSize;
+    if (server_cache->prevCacheSize > size)
+      real_size = size;
+    else
+      real_size = server_cache->prevCacheSize;
 
     g_array_set_size(cache_keys, real_size);
 
@@ -414,9 +415,10 @@ int load_server(ServerCache *server_cache, GArray *cache_keys, int size) {
       return -1;
     }
 
-    snprintf(logbuf, sizeof(logbuf), "TEM DE INDEX %d\n", server_cache->prevIndex);
+    snprintf(
+        logbuf, sizeof(logbuf), "TEM DE INDEX %d\n", server_cache->prevIndex
+    );
     write(1, logbuf, strlen(logbuf));
-    
   }
 
   close(fd);
@@ -449,7 +451,8 @@ int save_server(ServerCache *server_cache, GArray *cache_keys) {
     return -1;
   }
 
-  bytes_written = write(fd, cache_keys->data, sizeof(CachePriority) * cache_keys->len);
+  bytes_written =
+      write(fd, cache_keys->data, sizeof(CachePriority) * cache_keys->len);
   if (bytes_written == -1 || (size_t)bytes_written != sizeof(CachePriority)) {
     write(1, "ERROR WRITING FILE\n", 20);
     close(fd);

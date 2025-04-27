@@ -46,10 +46,7 @@ MessageToServer initMessage() {
 
 MessageToClient initMessageToClient() {
   MessageToClient msg = {
-      .command = "",
-      .text = "",
-      .numbers = {0},
-      .state = STATE_NONE
+      .command = "", .text = "", .numbers = {0}, .state = STATE_NONE
   };
   return msg;
 }

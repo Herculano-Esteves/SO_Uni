@@ -19,7 +19,8 @@ void readProgram(int fds_read_server) {
   int loop = 1;
   while (loop) {
     MessageToServer input = initMessage();
-    if ((read(fifo_fd, &input, sizeof(MessageToServer))) == sizeof(MessageToServer)) {
+    if ((read(fifo_fd, &input, sizeof(MessageToServer))) ==
+        sizeof(MessageToServer)) {
       //write(1, "\n-- Received request --\n", 24);
       // send to pipe to execute
       write(fds_read_server, &input, sizeof(MessageToServer));

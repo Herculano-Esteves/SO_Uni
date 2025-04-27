@@ -10,8 +10,8 @@ void executeProgram(
 );
 
 void task_a(
-    int *index, MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
-    int cache_size
+    int *index, MessageToServer *input_execute, GHashTable *data,
+    GArray *cache_keys, int cache_size
 );
 
 void task_c(
@@ -19,16 +19,18 @@ void task_c(
     int cached_size
 );
 
-void task_d(MessageToServer *input_execute, GHashTable *data, GArray *cache_keys);
+void task_d(
+    MessageToServer *input_execute, GHashTable *data, GArray *cache_keys
+);
 
 void task_l(
-    MessageToServer *input_execute, GHashTable *data, char *argv[], GArray *cache_keys,
-    int cached_size
+    MessageToServer *input_execute, GHashTable *data, char *argv[],
+    GArray *cache_keys, int cached_size
 );
 
 void task_s(
-    MessageToServer *input_execute, GHashTable *data, GArray *cache_keys, char *argv[],
-    int *output_needed, int cache_size, int index
+    MessageToServer *input_execute, GHashTable *data, GArray *cache_keys,
+    char *argv[], int *output_needed, int cache_size, int index
 );
 
 #endif  // EXECUTE_H

@@ -23,8 +23,7 @@ GHashTable *init_cache_hashtable() {
 void load_cache(GArray *cache_keys, GHashTable *table) {
   for (int i = 0; i < cache_keys->len; i++) {
     int index = g_array_index(cache_keys, CachePriority, i).key;
-    g_free(get_from_database(
-        cache_keys, table, index, cache_keys->len, 1));
+    g_free(get_from_database(cache_keys, table, index, cache_keys->len, 1));
   }
 }
 
