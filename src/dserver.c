@@ -11,7 +11,7 @@
 #include "sys/wait.h"
 #include "utils.h"
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   if (argc < 3) {
     write(1, "Usage: dserver <document_folder> <cache_size>\n", 47);
     return 1;
@@ -49,7 +49,8 @@ int main(int argc, char *argv[]) {
   int fds_execution_server[2];
   pipe(fds_execution_server);
 
-  // Start database and execution prosses (dserver/parent -> dserver/database | dserver/database -> dclient | dserver/database -> dserver/parent)
+  // Start database and execution prosses (dserver/parent -> dserver/database |
+  // dserver/database -> dclient | dserver/database -> dserver/parent)
   pid_execute = fork();
   if (pid_execute == 0) {
     write(1, "Execute was created\n", 21);
@@ -63,14 +64,15 @@ int main(int argc, char *argv[]) {
     _exit(0);
   }
 
-  // parent process (dserver/reader -> dserver/parent | dserver/parent -> dserver/database | dserver/database -> dserver/parent)
-  // close unused pipe end
+  // parent process (dserver/reader -> dserver/parent | dserver/parent ->
+  // dserver/database | dserver/database -> dserver/parent) close unused pipe
+  // end
   close(fds_read_server[1]);
   close(fds_execution_server[0]);
 
   int loop = 1;
   int query_control = 1;
-  GArray *query = createQuery();
+  GArray* query = createQuery();
   while (loop) {
     // INPUTS
     MessageToServer input = initMessage();
@@ -81,10 +83,8 @@ int main(int argc, char *argv[]) {
       if (input.state == STATE_EMPTY_PROCESS) {
         query_control = 1;
       } else {
-        printf(
-            "Adicionado a query: PID: %d, Command: %s\n", input.pid,
-            input.command
-        );
+        printf("Adicionado a query: PID: %d, Command: %s\n", input.pid,
+               input.command);
         // add to query
         addToQuery(query, input);
       }
@@ -122,11 +122,11 @@ int main(int argc, char *argv[]) {
   return 0;
 }
 
-int input_file(char *base_path) {
+int input_file(char* base_path) {
   write(1, "Enter file name:\n", 18);
   char filename[64] = {0};
   read(0, filename, sizeof(filename));
-  char *newline = strchr(filename, '\n');
+  char* newline = strchr(filename, '\n');
   if (newline) *newline = '\0';
 
   char filepath[256];
@@ -134,20 +134,20 @@ int input_file(char *base_path) {
   return open_file(filepath);
 }
 
-int index_file(GHashTable *data, char *filename) {
+int index_file(GHashTable* data, char* filename) {
   int fd = open_file(filename);
   if (fd < 0) {
     return -1;
   }
 
   int index = g_hash_table_size(data);
-  char *filename_copy = strdup(filename);
+  char* filename_copy = strdup(filename);
   g_hash_table_insert(data, GINT_TO_POINTER(index), filename_copy);
 
   return index;
 }
 
-int open_file(char *filename) {
+int open_file(char* filename) {
   int fd = open(filename, O_RDONLY);
 
   if (fd < 0) {

@@ -34,26 +34,26 @@ typedef struct {
   TaskState state;
 } MessageToClient;
 
-int createFifo(const char *path);
+int createFifo(const char* path);
 
-int openFifo(const char *path, const int mode);
+int openFifo(const char* path, const int mode);
 
 MessageToServer initMessage();
 
 MessageToClient initMessageToClient();
 
-GArray *createQuery();
+GArray* createQuery();
 
-void addToQuery(GArray *query, MessageToServer input);
+void addToQuery(GArray* query, MessageToServer input);
 
-void clearQuery(GArray *query);
+void clearQuery(GArray* query);
 
-void freeQuery(GArray *query);
+void freeQuery(GArray* query);
 
-int count_lines_with_word_exec(const char *word, const char *filename);
+int count_lines_with_word_exec(const char* word, const char* filename);
 
-void print_CachePriority_garray(GArray *array);
+void print_CachePriority_garray(GArray* array);
 
-char *garray_to_string(GArray *array);
+char* garray_to_string(GArray* array);
 
 #endif  // UTILS_H

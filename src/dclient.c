@@ -8,7 +8,7 @@
 
 #include "utils.h"
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   if (argc < 2 || argc > 6 || strlen(argv[1]) != 2 ||
       checkArgumentsLneght(argc, argv)) {
     write(1, "Size limit for arguments: 512\n", 31);
@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
   }
 
   MessageToClient output = initMessageToClient();
-  GArray *intarray = g_array_new(FALSE, FALSE, sizeof(int));
+  GArray* intarray = g_array_new(FALSE, FALSE, sizeof(int));
   int loop = 1;
   while (loop) {
     if (read(client_fd, &output, sizeof(MessageToClient)) > 0) {
@@ -69,7 +69,7 @@ int main(int argc, char *argv[]) {
   }
 
   if (strcmp(output.command, "-s") == 0) {
-    char *buff = garray_to_string(intarray);
+    char* buff = garray_to_string(intarray);
     write(1, buff, strlen(buff));
     write(1, "\n", 1);
     g_free(buff);
@@ -87,7 +87,7 @@ int main(int argc, char *argv[]) {
   return 0;
 }
 
-int checkArgumentsLneght(int argc, char *argv[]) {
+int checkArgumentsLneght(int argc, char* argv[]) {
   if (argc >= 2 && strlen(argv[1]) > 2) return 1;    // command size
   if (argc == 3 && strlen(argv[2]) > 512) return 1;  // third argument size
   if (argc == 6) {                                   // for -a requests
