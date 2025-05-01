@@ -87,7 +87,9 @@ void executeProgram(
 
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
+  print_CachePriority_garray(cache_keys);
   sort_cache_by_timestamp(cache_keys);
+  print_CachePriority_garray(cache_keys);
   save_server(&server_cache, cache_keys);
   g_hash_table_destroy(data);
   g_array_free(cache_keys, TRUE);

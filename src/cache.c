@@ -23,7 +23,7 @@ GHashTable *init_cache_hashtable() {
 void load_cache(GArray *cache_keys, GHashTable *table) {
   for (int i = 0; i < cache_keys->len; i++) {
     int index = g_array_index(cache_keys, CachePriority, i).key;
-    g_free(get_from_database(cache_keys, table, index, cache_keys->len, 1));
+    g_free(get_from_database(cache_keys, table, index, 0, 1));
   }
 }
 
@@ -59,7 +59,7 @@ int insert_in_cache(
     GArray *keys, GHashTable *table, MessageToServer *input_execute, int *index,
     int cache_size, int add_to_file
 ) {
-  if (cache_size == keys->len) {
+  if (cache_size == keys->len && cache_size != 0) {
     remove_unwanted_key_from_cache(keys, table);
   }
 
@@ -83,9 +83,11 @@ int insert_in_cache(
   // insert in hashtable
   g_hash_table_insert(table, key_ptr, new_msg);
   // insert keys to cache
-  CachePriority cache = initCachePriority();
-  cache.key = new_pos;
-  g_array_append_val(keys, cache);
+  if(cache_size != 0){
+    CachePriority cache = initCachePriority();
+    cache.key = new_pos;
+    g_array_append_val(keys, cache);
+  }
 
   return new_pos;
 }
@@ -153,8 +155,7 @@ gint compare_cache_priority(gconstpointer a, gconstpointer b) {
   const CachePriority *cp2 = (const CachePriority *)b;
 
   if (cp1->timestamp > cp2->timestamp) return -1;
-  if (cp1->timestamp < cp2->timestamp) return 1;
-  return 0;
+  else return 1;
 }
 
 void sort_cache_by_timestamp(GArray *cache_keys) {
