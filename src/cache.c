@@ -20,7 +20,7 @@ GHashTable *init_cache_hashtable() {
   return hashtable;
 }
 
-void load_cache(GArray *cache_keys, GHashTable *table, int cache_size) {
+void load_cache(GArray *cache_keys, GHashTable *table) {
   for (int i = 0; i < cache_keys->len; i++) {
     int index = g_array_index(cache_keys, CachePriority, i).key;
     g_free(get_from_database(cache_keys, table, index, 0, 1));

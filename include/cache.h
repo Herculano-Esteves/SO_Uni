@@ -17,7 +17,7 @@ GArray *init_cache_keys(int size);
 
 GHashTable *init_cache_hashtable();
 
-void load_cache(GArray *cache_keys, GHashTable *table, int cache_size);
+void load_cache(GArray *cache_keys, GHashTable *table);
 
 MessageToServer *get_from_cache(GHashTable *table, int index, GArray *keys);
 

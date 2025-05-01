@@ -17,7 +17,7 @@ void executeProgram(
   GArray *cache_keys = init_cache_keys(cache_size);
 
   load_server(&server_cache, cache_keys, cache_size);
-  load_cache(cache_keys, data, cache_size);
+  load_cache(cache_keys, data);
 
   int index = server_cache.prevIndex;
   int loop = 1;
