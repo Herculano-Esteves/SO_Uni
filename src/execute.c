@@ -17,7 +17,7 @@ void executeProgram(
   GArray *cache_keys = init_cache_keys(cache_size);
 
   load_server(&server_cache, cache_keys, cache_size);
-  load_cache(cache_keys, data);
+  load_cache(cache_keys, data, cache_size);
 
   int index = server_cache.prevIndex;
   int loop = 1;
@@ -87,7 +87,9 @@ void executeProgram(
 
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
+  print_CachePriority_garray(cache_keys);
   sort_cache_by_timestamp(cache_keys);
+  print_CachePriority_garray(cache_keys);
   save_server(&server_cache, cache_keys);
   g_hash_table_destroy(data);
   g_array_free(cache_keys, TRUE);
