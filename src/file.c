@@ -128,7 +128,9 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
       return meta;
     }
   }
-  write(1, "NAO ENCONTREI\n", 15);
+  char buffer[32];  // enough to hold any int
+  snprintf(buffer, sizeof(buffer), "NAO ENCONTREI: %d\n", index);
+  write(1, buffer, strlen(buffer));
   strcpy(meta.title, "Nothing in file");
 
   close(fd);

@@ -27,13 +27,6 @@ COUNT=0
 while IFS=$'\t' read -r filename title year authors; do
     COUNT=$((COUNT + 1))
 
-    # Print document metadata being processed
-    echo "------------------------"
-    echo "Filename: $filename"
-    echo "Title: $title"
-    echo "Year: $year"
-    echo "Authors: $authors"
-
     # Call the dclient program with extracted metadata
     ./bin/dclient -a "$title" "$authors" $year "$filename"
 

@@ -245,7 +245,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       }
 
       start_index = end_index+1;
-      end_index = index;
+      end_index = index-1;
 
       for (int i = start_index; i <= end_index; i++) {
         MessageToServer* temp =
