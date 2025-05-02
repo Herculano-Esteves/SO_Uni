@@ -1,10 +1,10 @@
 #!/bin/bash
 # Script to add document metadata from the Gcatalog file using dclient.
-# Usage: ./addGdatasetMetadata.sh.sh <Gcatalog_file>
+# Usage: ./addGdatasetMetadata.sh <Gcatalog_file>
 
 # Check if exactly one argument (the input file) is provided
 if [ "$#" -ne 1 ]; then
-    echo "Usage: $0 <Gcatalog_file> "
+    echo "Usage: $0 <Gcatalog_file>"
     exit 1
 fi
 
@@ -15,6 +15,9 @@ if [ ! -f "$INPUT_FILE" ]; then
     echo "Error: File '$INPUT_FILE' not found."
     exit 1
 fi
+
+# Start timer (milliseconds since epoch)
+START_TIME=$(date +%s%3N)
 
 # Initialize a counter for processing documents
 COUNT=0
@@ -36,4 +39,11 @@ while IFS=$'\t' read -r filename title year authors; do
 
 done < <(tail -n +2 "$INPUT_FILE")
 
+# End timer
+END_TIME=$(date +%s%3N)
+
+# Calculate elapsed time in milliseconds
+ELAPSED=$((END_TIME - START_TIME))
+
 echo -e "\nAdded metadata for $COUNT files."
+echo "Total execution time: ${ELAPSED} ms"

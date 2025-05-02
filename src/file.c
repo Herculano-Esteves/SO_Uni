@@ -29,7 +29,7 @@ int write_message_to_file_with_index(const char* file_path,
 
   int fd = open(file_path, O_RDWR | O_CREAT, 0644);
   if (fd == -1) {
-    write(2, "ERROR OPENING FILE\n", 20);
+    write(2, "ERROR OPENING FILE 1 write_message_to_file_with_index\n", 55);
     return -1;
   }
 
@@ -85,7 +85,7 @@ int write_message_to_file_with_index(const char* file_path,
         write(1, filetemp2, strlen(filetemp2));
         g_free(filetemp2);
         */
-        
+        close(fd);
         if (counter) return counter;
         return (*index)++;
       }
@@ -114,7 +114,7 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
 
   int fd = open(file_path, O_RDONLY);
   if (fd == -1) {
-    write(2, "ERROR OPENING FILE\n", 20);
+    write(2, "ERROR OPENING FILE find_metainfo_from_file\n", 44);
     return meta;
   }
 
@@ -138,7 +138,7 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
 int remove_metainfo_from_file(const char* file_path, int index) {
   int fd = open(file_path, O_RDWR | O_CREAT, 0644);
   if (fd == -1) {
-    write(2, "ERROR OPENING FILE\n", 20);
+    write(2, "ERROR OPENING FILE remove_metainfo_from_file\n", 46);
     return -1;
   }
 
@@ -176,7 +176,7 @@ int write_MetaInfo_to_file(const char* filename, MetaInfo* data, int pos) {
 
   int fd = open(filename, O_WRONLY | O_CREAT, 0644);
   if (fd == -1) {
-    write(2, "ERROR OPENING FILE\n", 20);
+    write(2, "ERROR OPENING FILE write_MetaInfo_to_file\n", 43);
     return -1;
   }
 
@@ -379,7 +379,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
   // Create in case it doesnt exist
   int fd = open(PATH_TO_SERVER, O_RDWR | O_CREAT, 0644);
   if (fd == -1) {
-    write(2, "ERROR OPENING FILE\n", 20);
+    write(2, "ERROR OPENING FILE load_server\n", 32);
     return -1;
   }
 
@@ -445,7 +445,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
 int save_server(ServerCache* server_cache, GArray* cache_keys) {
   int fd = open(PATH_TO_SERVER, O_WRONLY | O_CREAT, 0644);
   if (fd == -1) {
-    write(2, "ERROR OPENING FILE\n", 20);
+    write(2, "ERROR OPENING FILE save_server\n", 32);
     return -1;
   }
 
