@@ -9,7 +9,7 @@
 
 #include "cache.h"
 
-int createFifo(const char *path) {
+int createFifo(const char* path) {
   int fd = mkfifo(path, 0644);
 
   if (fd < 0) {
@@ -20,7 +20,7 @@ int createFifo(const char *path) {
   return 0;
 }
 
-int openFifo(const char *path, const int mode) {
+int openFifo(const char* path, const int mode) {
   int fd = open(path, mode);
 
   if (fd < 0) {
@@ -32,43 +32,36 @@ int openFifo(const char *path, const int mode) {
 }
 
 MessageToServer initMessage() {
-  MessageToServer msg = {
-      .command = "",
-      .title = "",
-      .authors = "",
-      .year = "",
-      .path = "",
-      .pid = 0,
-      .state = STATE_NONE
-  };
+  MessageToServer msg = {.command = "",
+                         .title = "",
+                         .authors = "",
+                         .year = "",
+                         .path = "",
+                         .pid = 0,
+                         .state = STATE_NONE};
   return msg;
 }
 
 MessageToClient initMessageToClient() {
   MessageToClient msg = {
-      .command = "", .text = "", .numbers = {0}, .state = STATE_NONE
-  };
+      .command = "", .text = "", .numbers = {0}, .state = STATE_NONE};
   return msg;
 }
 
-GArray *createQuery() {
-  GArray *query = g_array_new(FALSE, FALSE, sizeof(MessageToServer));
+GArray* createQuery() {
+  GArray* query = g_array_new(FALSE, FALSE, sizeof(MessageToServer));
   return query;
 }
 
-void addToQuery(GArray *query, MessageToServer input) {
+void addToQuery(GArray* query, MessageToServer input) {
   g_array_append_val(query, input);
 }
 
-void clearQuery(GArray *query) {
-  g_array_set_size(query, 0);
-}
+void clearQuery(GArray* query) { g_array_set_size(query, 0); }
 
-void freeQuery(GArray *query) {
-  g_array_free(query, TRUE);
-}
+void freeQuery(GArray* query) { g_array_free(query, TRUE); }
 
-int count_lines_with_word_exec(const char *word, const char *filename) {
+int count_lines_with_word_exec(const char* word, const char* filename) {
   int grep_to_wc[2];
   int wc_to_parent[2];
 
@@ -86,7 +79,7 @@ int count_lines_with_word_exec(const char *word, const char *filename) {
 
     execlp("grep", "grep", word, filename, NULL);
     perror("execlp grep");
-    exit(1);
+    _exit(1);
   }
 
   pid_t pid2 = fork();  // wc
@@ -101,7 +94,7 @@ int count_lines_with_word_exec(const char *word, const char *filename) {
 
     execlp("wc", "wc", "-l", NULL);
     perror("execlp wc");
-    exit(1);
+    _exit(1);
   }
 
   close(grep_to_wc[0]);
@@ -124,7 +117,7 @@ int count_lines_with_word_exec(const char *word, const char *filename) {
   return count;
 }
 
-void print_CachePriority_garray(GArray *array) {
+void print_CachePriority_garray(GArray* array) {
   if (!array) {
     write(1, "Array is NULL\n", 14);
     return;
@@ -148,26 +141,27 @@ void print_CachePriority_garray(GArray *array) {
   write(1, "]\n", 2);
 }
 
-char *garray_to_string(GArray *array) {
+char* garray_to_string(GArray* array) {
   // Calculate the length of the string we will need
   int len = 2;  // for the '[' and ']'
   for (guint i = 0; i < array->len; i++) {
     len += snprintf(
-        NULL, 0, "%d", g_array_index(array, int, i)
-    );  // Get the length of each integer as a string
+        NULL, 0, "%d",
+        g_array_index(array, int,
+                      i));  // Get the length of each integer as a string
     if (i < array->len - 1) {
       len += 2;  // Account for the comma and space between numbers
     }
   }
 
   // Allocate memory for the string
-  char *result = (char *)malloc(len + 1);  // +1 for the null terminator
+  char* result = (char*)malloc(len + 1);  // +1 for the null terminator
   if (!result) {
     return NULL;  // Return NULL if memory allocation fails
   }
 
   // Start the string with the opening bracket
-  char *ptr = result;
+  char* ptr = result;
   ptr += sprintf(ptr, "[");
 
   // Add each number from the GArray to the string
