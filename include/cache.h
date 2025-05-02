@@ -37,6 +37,8 @@ void remove_from_cache(GArray* keys, GHashTable* table, int index);
 
 void remove_unwanted_key_from_cache(GArray* keys, GHashTable* table);
 
+void remove_unwanted_key_from_cache_FIFO(GArray* keys, GHashTable* table);
+
 int cache_contains(GHashTable* table, int index);
 
 gint compare_cache_priority(gconstpointer a, gconstpointer b);

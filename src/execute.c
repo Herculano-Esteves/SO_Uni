@@ -7,6 +7,8 @@
 
 #include "cache.h"
 #include "file.h"
+#include "sys/wait.h"
+
 
 void executeProgram(char* argv[], int fds_execution_server,
                     int fds_read_server) {
@@ -17,6 +19,9 @@ void executeProgram(char* argv[], int fds_execution_server,
 
   load_server(&server_cache, cache_keys, cache_size);
   load_cache(cache_keys, data);
+
+  int fd = open(PATH_TO_WRITE, O_RDWR | O_CREAT, 0644);
+  close(fd);
 
   int index = server_cache.prevIndex;
   int loop = 1;
@@ -86,7 +91,6 @@ void executeProgram(char* argv[], int fds_execution_server,
 
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
-  print_CachePriority_garray(cache_keys);
   sort_cache_by_timestamp(cache_keys);
   print_CachePriority_garray(cache_keys);
   save_server(&server_cache, cache_keys);
@@ -98,15 +102,6 @@ void task_a(int* index, MessageToServer* input_execute, GHashTable* data,
             GArray* cache_keys, int cache_size) {
   int new_pos =
       insert_in_cache(cache_keys, data, input_execute, index, cache_size, 1);
-
-  // test
-  MetaInfo meta = initMetaInfo();
-
-  meta = find_metainfo_from_file(PATH_TO_WRITE, new_pos);
-
-  char* tempChar = metainfo_to_string(&meta);
-  write(1, tempChar, strlen(tempChar));
-  g_free(tempChar);
 
   char logbuf[25];
   snprintf(logbuf, sizeof(logbuf), "Document %d indexed", new_pos);
@@ -176,51 +171,178 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
             GArray* cache_keys, char* argv[], int* output_needed,
             int cache_size, int index) {
   if (input_execute->title[0] == '\0') {
-    strcpy(input_execute->title, "Usage: dclient -s <word>");
+    strcpy(input_execute->title, "Usage: dclient -s <word> <n_processes_optional>");
   } else {
     GArray* numbers = g_array_new(FALSE, FALSE, sizeof(int));
 
-    for (int i = 0; i < index; i++) {
-      MessageToServer* temp =
-          get_from_database(cache_keys, data, i, cache_size, 0);
-      if (temp != NULL) {
-        char str1[300];
-        snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+    int processes = atoi(input_execute->authors);
+    if(processes > index-1) processes = index-1;
+    int processes_wait = processes;
+    
+    
+    if(processes > 1){
+    write(1, "FIZ FORKS\n", 11);
 
-        int count = count_lines_with_word_exec(input_execute->title, str1);
-        if (count > 0) {
-          g_array_append_val(numbers, i);
+      int indexes_per_fork = index / processes_wait;
+      int start_index = 0;
+      int end_index = 0;
+
+
+      while(processes > 1){
+
+
+        start_index = end_index+1;
+        end_index = end_index + indexes_per_fork;
+
+        if (fork() == 0){
+
+          for (int i = start_index; i <= end_index; i++) {
+            MessageToServer* temp =
+                get_from_database(cache_keys, data, i, cache_size, 0);
+            if (temp != NULL) {
+              char str1[300];
+              snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+      
+              int count = count_lines_with_word_exec(input_execute->title, str1);
+              if (count > 0) {
+                g_array_append_val(numbers, i);
+              }
+            }
+            g_free(temp);
+          }
+          // open client fifo
+          char client_fifo_name[50];
+          sprintf(client_fifo_name, CLIENT "_%d", input_execute->pid);
+          int fd_client = openFifo(client_fifo_name, O_WRONLY);
+      
+          int total = numbers->len;
+          int sent = 0;
+      
+          while (sent < total) {
+            MessageToClient msg;
+            memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
+      
+            strcpy(msg.command, input_execute->command);
+            msg.count = (total - sent) > 300 ? 300 : (total - sent);
+      
+            for (int i = 0; i < msg.count; ++i) {
+              msg.numbers[i] = g_array_index(numbers, int, sent + i);
+            }
+      
+            msg.state =  STATE_MORE;
+      
+            // send msg to client here
+            write(fd_client, &msg, sizeof(MessageToClient));
+      
+            sent += msg.count;
+          }
+      
+          close(fd_client);
+
+          _exit(1);
         }
-      }
-      g_free(temp);
-    }
-    // open client fifo
-    char client_fifo_name[50];
-    sprintf(client_fifo_name, CLIENT "_%d", input_execute->pid);
-    int fd_client = openFifo(client_fifo_name, O_WRONLY);
-
-    int total = numbers->len;
-    int sent = 0;
-
-    while (sent < total) {
-      MessageToClient msg;
-      memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
-
-      strcpy(msg.command, input_execute->command);
-      msg.count = (total - sent) > 300 ? 300 : (total - sent);
-
-      for (int i = 0; i < msg.count; ++i) {
-        msg.numbers[i] = g_array_index(numbers, int, sent + i);
+        processes--;
       }
 
-      msg.state = (sent + msg.count < total) ? STATE_MORE : STATE_LAST;
+      start_index = end_index+1;
+      end_index = index-1;
 
-      // send msg to client here
-      write(fd_client, &msg, sizeof(MessageToClient));
+      for (int i = start_index; i <= end_index; i++) {
+        MessageToServer* temp =
+            get_from_database(cache_keys, data, i, cache_size, 0);
+        if (temp != NULL) {
+          char str1[300];
+          snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+  
+          int count = count_lines_with_word_exec(input_execute->title, str1);
+          if (count > 0) {
+            g_array_append_val(numbers, i);
+          }
+        }
+        g_free(temp);
+      }
+      // open client fifo
+      char client_fifo_name[50];
+      sprintf(client_fifo_name, CLIENT "_%d", input_execute->pid);
+      int fd_client = openFifo(client_fifo_name, O_WRONLY);
+  
+      int total = numbers->len;
+      int sent = 0;
+  
+      while (sent < total) {
+        MessageToClient msg;
+        memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
+  
+        strcpy(msg.command, input_execute->command);
+        msg.count = (total - sent) > 300 ? 300 : (total - sent);
+  
+        for (int i = 0; i < msg.count; ++i) {
+          msg.numbers[i] = g_array_index(numbers, int, sent + i);
+        }
 
-      sent += msg.count;
+        if(sent + msg.count < total){
+          msg.state = STATE_MORE;
+        } else {
+          while(processes_wait > 1){
+            wait(NULL);
+            processes_wait--;
+          }
+          msg.state = STATE_LAST;
+        }
+  
+        // send msg to client here
+        write(fd_client, &msg, sizeof(MessageToClient));
+  
+        sent += msg.count;
+      }
+      
+      close(fd_client);
+
+    } else {
+    write(1, "NAO FIZ FORKS\n", 15);
+
+          for (int i = 1; i < index; i++) {
+            MessageToServer* temp =
+                get_from_database(cache_keys, data, i, cache_size, 0);
+            if (temp != NULL) {
+              char str1[300];
+              snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp->path);
+      
+              int count = count_lines_with_word_exec(input_execute->title, str1);
+              if (count > 0) {
+                g_array_append_val(numbers, i);
+              }
+            }
+            g_free(temp);
+          }
+          // open client fifo
+          char client_fifo_name[50];
+          sprintf(client_fifo_name, CLIENT "_%d", input_execute->pid);
+          int fd_client = openFifo(client_fifo_name, O_WRONLY);
+      
+          int total = numbers->len;
+          int sent = 0;
+      
+          while (sent < total) {
+            MessageToClient msg;
+            memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
+      
+            strcpy(msg.command, input_execute->command);
+            msg.count = (total - sent) > 300 ? 300 : (total - sent);
+      
+            for (int i = 0; i < msg.count; ++i) {
+              msg.numbers[i] = g_array_index(numbers, int, sent + i);
+            }
+      
+            msg.state = (sent + msg.count < total) ? STATE_MORE : STATE_LAST;
+      
+            // send msg to client here
+            write(fd_client, &msg, sizeof(MessageToClient));
+      
+            sent += msg.count;
+          }
+      
+          close(fd_client);
     }
-
-    close(fd_client);
   }
 }

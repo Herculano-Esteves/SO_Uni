@@ -58,6 +58,8 @@ int insert_in_cache(GArray* keys, GHashTable* table,
                     int add_to_file) {
   if (cache_size == keys->len && cache_size != 0) {
     remove_unwanted_key_from_cache(keys, table);
+    // FIFO
+    //remove_unwanted_key_from_cache_FIFO(keys, table);
   }
 
   // alocate message
@@ -139,6 +141,15 @@ void remove_unwanted_key_from_cache(GArray* keys, GHashTable* table) {
     }
   }
   remove_from_cache(keys, table, key_to_remove);
+}
+
+
+// FIFO TO TEST CACHE
+void remove_unwanted_key_from_cache_FIFO(GArray* keys, GHashTable* table){
+  CachePriority cache = g_array_index(keys, CachePriority, 0);
+  int key_to_remove = cache.key;
+  g_hash_table_remove(table, &key_to_remove);
+  g_array_remove_index(keys, 0);
 }
 
 int cache_contains(GHashTable* table, int index) {
