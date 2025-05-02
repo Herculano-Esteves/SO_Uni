@@ -33,8 +33,23 @@ int write_message_to_file_with_index(const char* file_path,
     return -1;
   }
 
+  off_t file_size = lseek(fd, 0, SEEK_END);
+  if (file_size == 0) {
+    file = initFileInfo();
+    if (write_FileInfo_to_file(fd, &file, 1) == -1) {
+      close(fd);
+      return -1;
+    }
+  }
+
   while (loop) {
-    read_FileInfo_from_file(fd, &file, loop);
+    int sucess = read_FileInfo_from_file(fd, &file, loop);
+    if(sucess == -1){
+      file = initFileInfo();
+      write_FileInfo_to_file(fd, &file, loop);
+      write(1, "epa nao deu\n", 13);
+
+    }
     for (int i = 0; i < FILE_MAX_WRITE; i++) {
       if (file.ocupied == FILE_MAX_WRITE) {
         counter += FILE_MAX_WRITE;
@@ -52,6 +67,7 @@ int write_message_to_file_with_index(const char* file_path,
           file.index[i] = *index;
           counter = 0;
         }
+
         file.ocupied++;
         if (file.ocupied == FILE_MAX_WRITE && file.next == 0) {
           file.next = 1;
@@ -62,13 +78,14 @@ int write_message_to_file_with_index(const char* file_path,
         write_MetaInfo_to_file(file_path, &meta,
                                i + 1 + ((loop - 1) * FILE_MAX_WRITE));
         write_FileInfo_to_file(fd, &file, loop);
+        /*
         // test
         char* filetemp2;
         filetemp2 = fileinfo_to_string(&file);
         write(1, filetemp2, strlen(filetemp2));
         g_free(filetemp2);
-        close(fd);
-
+        */
+        
         if (counter) return counter;
         return (*index)++;
       }
@@ -77,12 +94,15 @@ int write_message_to_file_with_index(const char* file_path,
     if (file.next == 0)
       loop = 0;
     else
-      loop++;
+    loop++;
   }
+  /*
   // test
   char* filetemp2;
   filetemp2 = fileinfo_to_string(&file);
   write(1, filetemp2, strlen(filetemp2));
+  g_free(filetemp2);
+  */
 
   close(fd);
   return 0;
@@ -91,8 +111,6 @@ int write_message_to_file_with_index(const char* file_path,
 MetaInfo find_metainfo_from_file(const char* file_path, int index) {
   MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
-
-  printf("file path: %s\n", file_path);
 
   int fd = open(file_path, O_RDONLY);
   if (fd == -1) {
@@ -170,14 +188,14 @@ int write_MetaInfo_to_file(const char* filename, MetaInfo* data, int pos) {
               sizeof(MetaInfo) * ((pos - 1) / FILE_MAX_WRITE) * FILE_MAX_WRITE;
   }
   if (lseek(fd, offset, SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE write_metainfo_to_file\n", 43);
     close(fd);
     return -1;
   }
 
   ssize_t bytes_written = write(fd, data, sizeof(MetaInfo));
   if (bytes_written == -1 || (size_t)bytes_written != sizeof(MetaInfo)) {
-    write(2, "ERROR WRITING FILE\n", 20);
+    write(2, "ERROR WRITING FILE metainfo_to_file\n", 37);
     close(fd);
     return -1;
   }
@@ -199,7 +217,7 @@ int read_MetaInfo_from_file(int fd, MetaInfo* data, int pos) {
               sizeof(MetaInfo) * ((pos - 1) / FILE_MAX_WRITE) * FILE_MAX_WRITE;
   }
   if (lseek(fd, offset, SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE read_metainfo_from_file\n", 44);
     close(fd);
     return -1;
   }
@@ -219,14 +237,14 @@ int write_FileInfo_to_file(int fd, FileInfo* data, int pos) {
                  sizeof(MetaInfo) * ((pos - 1)) * FILE_MAX_WRITE;
 
   if (lseek(fd, offset, SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE write_fileinfo_to_file\n", 43);
     close(fd);
     return -1;
   }
 
   ssize_t bytes_written = write(fd, data, sizeof(FileInfo));
   if (bytes_written == -1 || (size_t)bytes_written != sizeof(FileInfo)) {
-    write(2, "ERROR WRITING FILE\n", 20);
+    write(2, "ERROR WRITING FILE fileinfo_to_file\n", 37);
     close(fd);
     return -1;
   }
@@ -239,7 +257,7 @@ int read_FileInfo_from_file(int fd, FileInfo* data, int pos) {
                  sizeof(MetaInfo) * ((pos - 1)) * FILE_MAX_WRITE;
 
   if (lseek(fd, offset, SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE read_fileinfo_from_file\n", 44);
     close(fd);
     return -1;
   }
@@ -366,14 +384,14 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
   }
 
   if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE load_server 1\n", 34);
     close(fd);
     return -1;
   }
 
   ssize_t bytes_read = read(fd, server_cache, sizeof(ServerCache));
   if (bytes_read == -1) {
-    write(2, "ERROR READING FILE load_server\n", 32);
+    write(2, "ERROR READING FILE load_server 1\n", 34);
     close(fd);
     return -1;
   }
@@ -381,20 +399,21 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
   char logbuf[25];
   if (bytes_read == 0) {
     if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
-      write(2, "ERROR SEEKING FILE\n", 20);
+      write(2, "ERROR SEEKING FILE load_server 2\n", 34);
       close(fd);
       return -1;
     }
+
+    server_cache->prevIndex = 1;
 
     snprintf(logbuf, sizeof(logbuf), "CRIOU COM INDEX %d\n",
              server_cache->prevIndex);
     write(1, logbuf, sizeof(logbuf));
 
-    server_cache->prevIndex = 1;
     write(fd, server_cache, sizeof(ServerCache));
   } else {
     if (lseek(fd, sizeof(ServerCache), SEEK_SET) == (off_t)-1) {
-      write(2, "ERROR SEEKING FILE\n", 20);
+      write(2, "ERROR SEEKING FILE load_server 2\n", 34);
       close(fd);
       return -1;
     }
@@ -431,36 +450,36 @@ int save_server(ServerCache* server_cache, GArray* cache_keys) {
   }
 
   if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE save_server 1\n", 34);
     close(fd);
     return -1;
   }
 
   ssize_t bytes_written = write(fd, server_cache, sizeof(ServerCache));
   if (bytes_written == -1 || (size_t)bytes_written != sizeof(ServerCache)) {
-    write(2, "ERROR WRITING FILE\n", 20);
+    write(2, "ERROR WRITING FILE 1 save server\n", 34);
     close(fd);
     return -1;
   }
 
   if (lseek(fd, sizeof(ServerCache), SEEK_SET) == (off_t)-1) {
-    write(2, "ERROR SEEKING FILE\n", 20);
+    write(2, "ERROR SEEKING FILE save_server 2\n", 34);
     close(fd);
     return -1;
   }
 
   bytes_written =
       write(fd, cache_keys->data, sizeof(CachePriority) * cache_keys->len);
-  if (bytes_written == -1 || (size_t)bytes_written != sizeof(CachePriority)) {
-    write(2, "ERROR WRITING FILE\n", 20);
+  if (bytes_written == -1 || (size_t)bytes_written != sizeof(CachePriority) * cache_keys->len) {
+    write(2, "ERROR WRITING FILE 2 save server\n", 34);
     close(fd);
     return -1;
   }
 
   char logbuf[25];
-  snprintf(logbuf, sizeof(logbuf), "salvou DE INDEX %d",
+  snprintf(logbuf, sizeof(logbuf), "salvou DE INDEX %d\n",
            server_cache->prevIndex);
-  write(1, logbuf, sizeof(logbuf));
+  write(1, logbuf, strlen(logbuf));
 
   close(fd);
   return 0;

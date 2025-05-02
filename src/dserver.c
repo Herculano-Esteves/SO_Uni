@@ -83,8 +83,6 @@ int main(int argc, char* argv[]) {
       if (input.state == STATE_EMPTY_PROCESS) {
         query_control = 1;
       } else {
-        printf("Adicionado a query: PID: %d, Command: %s\n", input.pid,
-               input.command);
         // add to query
         addToQuery(query, input);
       }
@@ -93,7 +91,7 @@ int main(int argc, char* argv[]) {
     // QUERIES
     if (query->len > 0 && query_control && loop) {
       query_control = 0;
-      printf("QUERIES a ir fazer: %d\n", query->len);
+      //printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
         MessageToServer input_execute =
             g_array_index(query, MessageToServer, i);
@@ -105,7 +103,6 @@ int main(int argc, char* argv[]) {
         }
         write(fds_execution_server[1], &input_execute, sizeof(MessageToServer));
       }
-      printf("QUERIES feitas\n");
       clearQuery(query);
     }
   }

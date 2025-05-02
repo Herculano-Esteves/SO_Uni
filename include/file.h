@@ -3,7 +3,7 @@
 
 #include "utils.h"
 
-#define FILE_MAX_WRITE 10
+#define FILE_MAX_WRITE 10000
 
 #define PATH_TO_WRITE "tmp/data.out"
 #define PATH_TO_SERVER "tmp/server.out"
