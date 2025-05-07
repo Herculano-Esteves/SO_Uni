@@ -177,3 +177,10 @@ char* garray_to_string(GArray* array) {
 
   return result;
 }
+
+void print_query_len(int len) {
+    gchar *msg = g_strdup_printf("query len = %d\n", len);
+    write(1, msg, strlen(msg));
+    g_free(msg);
+}
+

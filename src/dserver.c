@@ -56,9 +56,9 @@ int main(int argc, char* argv[]) {
     write(1, "Execute was created\n", 21);
     // close unused pipe end
     close(fds_read_server[0]);
-    close(fds_execution_server[1]);
-    executeProgram(argv, fds_execution_server[0], fds_read_server[1]);
+    executeProgram(argv, fds_execution_server, fds_read_server[1]);
     close(fds_read_server[1]);
+    close(fds_execution_server[1]);
     close(fds_execution_server[0]);
     write(1, "Execute is shutting down\n", 26);
     _exit(0);

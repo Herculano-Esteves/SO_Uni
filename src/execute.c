@@ -10,7 +10,7 @@
 #include "sys/wait.h"
 
 
-void executeProgram(char* argv[], int fds_execution_server,
+void executeProgram(char* argv[], int fds_execution_server[2],
                     int fds_read_server) {
   int cache_size = atoi(argv[2]);
   ServerCache server_cache = initServerCache();
@@ -25,26 +25,34 @@ void executeProgram(char* argv[], int fds_execution_server,
 
   int index = server_cache.prevIndex;
   int loop = 1;
+  int search_in_execution = 0;
+  GArray* query = createQuery();
   while (loop) {
-    GArray* query = createQuery();
 
     MessageToServer input = initMessage();
     input.state = STATE_MORE;
     while (input.state == STATE_MORE) {
-      if ((read(fds_execution_server, &input, sizeof(MessageToServer))) > 0) {
+      if ((read(fds_execution_server[0], &input, sizeof(MessageToServer))) > 0) {
         if (input.state == STATE_CLOSE) loop = 0;
-        addToQuery(query, input);
+        if(input.state == STATE_SEARCH_END){
+          search_in_execution = 0;
+        } else {
+          addToQuery(query, input);
+        }
       }
     }
 
-    for (int i = 0; i < query->len; i++) {
+    int i = 0;
+    while (i < query->len) {
       int output_needed = 1;
+      int was_made = 0;
       MessageToServer input_execute = g_array_index(query, MessageToServer, i);
       MessageToClient new = initMessageToClient();
 
       if (strncmp(input_execute.command, "-a", 2) == 0) {
         task_a(&index, &input_execute, data, cache_keys, cache_size);
         strcpy(new.text, input_execute.title);
+        was_made = 1;
       } else if (strncmp(input_execute.command, "-c", 2) == 0) {
         task_c(&input_execute, data, cache_keys, cache_size);
         print_CachePriority_garray(cache_keys);
@@ -52,17 +60,33 @@ void executeProgram(char* argv[], int fds_execution_server,
                  "Title: %s\nAuthors: %s\nYear: %s\nPath: %s",
                  input_execute.title, input_execute.authors, input_execute.year,
                  input_execute.path);
+        was_made = 1;
       } else if (strncmp(input_execute.command, "-d", 2) == 0) {
         task_d(&input_execute, data, cache_keys);
         strcpy(new.text, input_execute.title);
+        was_made = 1;
       } else if (strncmp(input_execute.command, "-l", 2) == 0) {
         task_l(&input_execute, data, argv, cache_keys, cache_size);
         strcpy(new.text, input_execute.title);
+        was_made = 1;
       } else if (strncmp(input_execute.command, "-s", 2) == 0) {
-        task_s(&input_execute, data, cache_keys, argv, &output_needed,
-               cache_size, index);
+        output_needed = 0;
+
+        if(search_in_execution == 0){
+          search_in_execution++;
+          was_made = 1;
+          if(fork() == 0){
+            task_s(&input_execute, data, cache_keys, argv, &output_needed,
+                   cache_size, index);
+            MessageToServer send = initMessage();
+            send.state = STATE_SEARCH_END;
+            write(fds_execution_server[1],&send,sizeof(MessageToServer));
+            _exit(0);
+          }
+        }
       } else if (strncmp(input_execute.command, "-f", 2) == 0) {
         strcpy(new.text, "Server is shutting down");
+        was_made = 1;
       }
       if (output_needed) {
         // open client fifo
@@ -75,20 +99,25 @@ void executeProgram(char* argv[], int fds_execution_server,
 
         close(fd_client);
       }
+      if(was_made){
+        query = g_array_remove_index(query, i);
+      } else i++;
+      
+      //print_query_len(query->len);
     }
 
-    g_array_free(query, TRUE);
-
+    
     MessageToServer input_empty = initMessage();
-
+    
     if (loop)
-      input_empty.state = STATE_EMPTY_PROCESS;
+    input_empty.state = STATE_EMPTY_PROCESS;
     else
-      input_empty.state = STATE_EMPTY_PROCESS_AND_CLOSE;
+    input_empty.state = STATE_EMPTY_PROCESS_AND_CLOSE;
 
     write(fds_read_server, &input_empty, sizeof(MessageToServer));
   }
 
+  g_array_free(query, TRUE);
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
   sort_cache_by_timestamp(cache_keys);

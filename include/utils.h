@@ -13,7 +13,8 @@ typedef enum {
   STATE_EMPTY_PROCESS,
   STATE_EMPTY_PROCESS_AND_CLOSE,
   STATE_MORE,
-  STATE_LAST
+  STATE_LAST,
+  STATE_SEARCH_END
 } TaskState;
 
 typedef struct {
@@ -55,5 +56,11 @@ int count_lines_with_word_exec(const char* word, const char* filename);
 void print_CachePriority_garray(GArray* array);
 
 char* garray_to_string(GArray* array);
+
+#include <glib.h>
+#include <unistd.h>
+
+void print_query_len(int len);
+
 
 #endif  // UTILS_H
