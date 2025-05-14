@@ -70,5 +70,4 @@ char* garray_to_string(GArray* array);
 
 void print_query_len(int len);
 
-
 #endif  // UTILS_H

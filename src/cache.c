@@ -28,7 +28,7 @@ void load_cache(GArray* cache_keys, GHashTable* table) {
 }
 
 MessageToServer* get_from_cache(GHashTable* table, int index, GArray* keys) {
-  MessageToServer* r = NULL;
+  MessageToServer* r = g_new0(MessageToServer, 1);
   MessageToServer* temp = g_hash_table_lookup(table, &index);
   update_element_from_cache(keys, index);
   *r = *temp;
@@ -59,13 +59,12 @@ int insert_in_cache(GArray* keys, GHashTable* table,
   if (cache_size == keys->len && cache_size != 0) {
     remove_unwanted_key_from_cache(keys, table);
     // FIFO
-    //remove_unwanted_key_from_cache_FIFO(keys, table);
+    // remove_unwanted_key_from_cache_FIFO(keys, table);
   }
 
   // alocate message
   MessageToServer* new_msg = g_new0(MessageToServer, 1);
   memcpy(new_msg, input_execute, sizeof(MessageToServer));
-  // alocate key
 
   // FILE MANAGEMENT
   int new_pos;
@@ -143,9 +142,8 @@ void remove_unwanted_key_from_cache(GArray* keys, GHashTable* table) {
   remove_from_cache(keys, table, key_to_remove);
 }
 
-
 // FIFO TO TEST CACHE
-void remove_unwanted_key_from_cache_FIFO(GArray* keys, GHashTable* table){
+void remove_unwanted_key_from_cache_FIFO(GArray* keys, GHashTable* table) {
   CachePriority cache = g_array_index(keys, CachePriority, 0);
   int key_to_remove = cache.key;
   g_hash_table_remove(table, &key_to_remove);

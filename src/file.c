@@ -44,11 +44,10 @@ int write_message_to_file_with_index(const char* file_path,
 
   while (loop) {
     int sucess = read_FileInfo_from_file(fd, &file, loop);
-    if(sucess == -1){
+    if (sucess == -1) {
       file = initFileInfo();
       write_FileInfo_to_file(fd, &file, loop);
       write(1, "epa nao deu\n", 13);
-
     }
     for (int i = 0; i < FILE_MAX_WRITE; i++) {
       if (file.ocupied == FILE_MAX_WRITE) {
@@ -94,7 +93,7 @@ int write_message_to_file_with_index(const char* file_path,
     if (file.next == 0)
       loop = 0;
     else
-    loop++;
+      loop++;
   }
   /*
   // test
@@ -472,7 +471,8 @@ int save_server(ServerCache* server_cache, GArray* cache_keys) {
 
   bytes_written =
       write(fd, cache_keys->data, sizeof(CachePriority) * cache_keys->len);
-  if (bytes_written == -1 || (size_t)bytes_written != sizeof(CachePriority) * cache_keys->len) {
+  if (bytes_written == -1 ||
+      (size_t)bytes_written != sizeof(CachePriority) * cache_keys->len) {
     write(2, "ERROR WRITING FILE 2 save server\n", 34);
     close(fd);
     return -1;

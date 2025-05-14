@@ -91,7 +91,7 @@ int main(int argc, char* argv[]) {
     // QUERIES
     if (query->len > 0 && query_control && loop) {
       query_control = 0;
-      //printf("QUERIES a ir fazer: %d\n", query->len);
+      // printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
         MessageToServer input_execute =
             g_array_index(query, MessageToServer, i);
