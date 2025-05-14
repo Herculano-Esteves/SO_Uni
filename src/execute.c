@@ -370,5 +370,6 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       
           close(fd_client);
     }
+    g_array_free(numbers, TRUE);
   }
 }

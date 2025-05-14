@@ -28,7 +28,7 @@ void load_cache(GArray* cache_keys, GHashTable* table) {
 }
 
 MessageToServer* get_from_cache(GHashTable* table, int index, GArray* keys) {
-  MessageToServer* r = g_new(MessageToServer, 1);
+  MessageToServer* r = NULL;
   MessageToServer* temp = g_hash_table_lookup(table, &index);
   update_element_from_cache(keys, index);
   *r = *temp;
