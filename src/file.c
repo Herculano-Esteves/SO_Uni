@@ -397,7 +397,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
     return -1;
   }
 
-  char logbuf[25];
+  char logbuf[25] = {0};
   if (bytes_read == 0) {
     if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
       write(2, "ERROR SEEKING FILE load_server 2\n", 34);
@@ -409,7 +409,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
 
     snprintf(logbuf, sizeof(logbuf), "CRIOU COM INDEX %d\n",
              server_cache->prevIndex);
-    write(1, logbuf, sizeof(logbuf));
+    write(1, logbuf, strlen(logbuf));
 
     write(fd, server_cache, sizeof(ServerCache));
   } else {
