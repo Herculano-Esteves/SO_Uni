@@ -65,9 +65,15 @@ void executeProgram(char* argv[], int fds_execution_server[2],
         strcpy(new.text, input_execute.title);
         was_made = 1;
       } else if (input_execute.type == COMMAND_L) {
-        task_l(&input_execute, data, argv, cache_keys, cache_size);
-        strcpy(new.text, input_execute.title);
-        was_made = 1;
+        if(search_in_execution == 0){
+          search_in_execution++;
+          was_made = 1;
+          if (fork() == 0) {
+            task_l(&input_execute, data, argv, cache_keys, cache_size);
+            strcpy(new.text, input_execute.title);
+            _exit(0);
+          }
+        }
       } else if (input_execute.type == COMMAND_S) {
         output_needed = 0;
 

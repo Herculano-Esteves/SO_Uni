@@ -43,9 +43,9 @@ MessageToServer* get_from_database(GArray* keys, GHashTable* table, int index,
   }
   MessageToServer* temp = g_new0(MessageToServer, 1);
   MetaInfo meta = find_metainfo_from_file(PATH_TO_WRITE, index);
-  if (meta.index == -1)
+  if (meta.index == -1){
     temp = NULL;
-  else {
+  } else {
     temp = metainfo_to_message(&meta);
     if (update_cache)
       insert_in_cache(keys, table, temp, &index, cache_sized, 0);
