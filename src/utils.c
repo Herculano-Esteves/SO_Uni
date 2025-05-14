@@ -32,7 +32,7 @@ int openFifo(const char* path, const int mode) {
 }
 
 MessageToServer initMessage() {
-  MessageToServer msg = {.command = "",
+  MessageToServer msg = {.type = 0,
                          .title = "",
                          .authors = "",
                          .year = "",
@@ -44,7 +44,7 @@ MessageToServer initMessage() {
 
 MessageToClient initMessageToClient() {
   MessageToClient msg = {
-      .command = "", .text = "", .numbers = {0}, .state = STATE_NONE};
+      .text = "", .numbers = {0}, .count = 0, .state = STATE_NONE};
   return msg;
 }
 

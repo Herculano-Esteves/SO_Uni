@@ -49,11 +49,11 @@ void executeProgram(char* argv[], int fds_execution_server[2],
       MessageToServer input_execute = g_array_index(query, MessageToServer, i);
       MessageToClient new = initMessageToClient();
 
-      if (strncmp(input_execute.command, "-a", 2) == 0) {
+      if (input_execute.type == COMMAND_A) {
         task_a(&index, &input_execute, data, cache_keys, cache_size);
         strcpy(new.text, input_execute.title);
         was_made = 1;
-      } else if (strncmp(input_execute.command, "-c", 2) == 0) {
+      } else if (input_execute.type == COMMAND_C) {
         task_c(&input_execute, data, cache_keys, cache_size);
         print_CachePriority_garray(cache_keys);
         snprintf(new.text, sizeof(new.text),
@@ -61,15 +61,15 @@ void executeProgram(char* argv[], int fds_execution_server[2],
                  input_execute.title, input_execute.authors, input_execute.year,
                  input_execute.path);
         was_made = 1;
-      } else if (strncmp(input_execute.command, "-d", 2) == 0) {
+      } else if (input_execute.type == COMMAND_D) {
         task_d(&input_execute, data, cache_keys);
         strcpy(new.text, input_execute.title);
         was_made = 1;
-      } else if (strncmp(input_execute.command, "-l", 2) == 0) {
+      } else if (input_execute.type == COMMAND_L) {
         task_l(&input_execute, data, argv, cache_keys, cache_size);
         strcpy(new.text, input_execute.title);
         was_made = 1;
-      } else if (strncmp(input_execute.command, "-s", 2) == 0) {
+      } else if (input_execute.type == COMMAND_S) {
         output_needed = 0;
 
         if(search_in_execution == 0){
@@ -84,7 +84,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
             _exit(0);
           }
         }
-      } else if (strncmp(input_execute.command, "-f", 2) == 0) {
+      } else if (input_execute.type == COMMAND_F) {
         strcpy(new.text, "Server is shutting down");
         was_made = 1;
       }
@@ -250,8 +250,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
           while (sent < total) {
             MessageToClient msg;
             memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
-      
-            strcpy(msg.command, input_execute->command);
+
             msg.count = (total - sent) > 300 ? 300 : (total - sent);
       
             for (int i = 0; i < msg.count; ++i) {
@@ -301,8 +300,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       while (sent < total) {
         MessageToClient msg;
         memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
-  
-        strcpy(msg.command, input_execute->command);
+
         msg.count = (total - sent) > 300 ? 300 : (total - sent);
   
         for (int i = 0; i < msg.count; ++i) {
@@ -355,8 +353,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
           while (sent < total) {
             MessageToClient msg;
             memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
-      
-            strcpy(msg.command, input_execute->command);
+
             msg.count = (total - sent) > 300 ? 300 : (total - sent);
       
             for (int i = 0; i < msg.count; ++i) {

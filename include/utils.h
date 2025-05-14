@@ -17,8 +17,17 @@ typedef enum {
   STATE_SEARCH_END
 } TaskState;
 
+typedef enum {
+  COMMAND_A,
+  COMMAND_C,
+  COMMAND_D,
+  COMMAND_L,
+  COMMAND_S,
+  COMMAND_F
+} CommandType;
+
 typedef struct {
-  char command[3];
+  CommandType type;
   char title[201];
   char authors[201];
   char year[5];
@@ -28,7 +37,6 @@ typedef struct {
 } MessageToServer;
 
 typedef struct {
-  char command[3];
   char text[520];
   int numbers[300];
   int count;

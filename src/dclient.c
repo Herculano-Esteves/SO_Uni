@@ -25,10 +25,22 @@ int main(int argc, char* argv[]) {
 
   input.state = STATE_NONE;
   input.pid = pid;
-  snprintf(input.command, sizeof(input.command), "%s", argv[1]);
-  if (strncmp(input.command, "-f", 2) == 0) {
+  if (strncmp(argv[1], "-f", 2) == 0) {
+    input.type = COMMAND_F;
     input.state = STATE_CLOSE;
-  }
+    printf("PRINT F\n");
+  } else if (strncmp(argv[1], "-a", 2) == 0){
+    input.type = COMMAND_A;
+  } else if (strncmp(argv[1], "-c", 2) == 0) {
+    input.type = COMMAND_C;
+    printf("PRINT C\n");
+  } else if (strncmp(argv[1], "-d", 2) == 0) {
+    input.type = COMMAND_D;
+  } else if (strncmp(argv[1], "-l", 2) == 0) {
+    input.type = COMMAND_L;
+  } else if (strncmp(argv[1], "-s", 2) == 0) {
+    input.type = COMMAND_S;
+  } else printf("Invalid command\n");
   if (argc > 2) {
     snprintf(input.title, sizeof(input.title), "%s", argv[2]);
     if (argc > 3) {
@@ -61,14 +73,16 @@ int main(int argc, char* argv[]) {
   MessageToClient output = initMessageToClient();
   GArray* intarray = g_array_new(FALSE, FALSE, sizeof(int));
   int loop = 1;
+  int numbers_print = 0;
   while (loop) {
     if (read(client_fd, &output, sizeof(MessageToClient)) > 0) {
       g_array_append_vals(intarray, output.numbers, output.count);
       if (output.state == STATE_LAST) loop = 0;
+      else numbers_print = 1;
     }
   }
 
-  if (strcmp(output.command, "-s") == 0) {
+  if (numbers_print != 0) {
     char* buff = garray_to_string(intarray);
     write(1, buff, strlen(buff));
     write(1, "\n", 1);
