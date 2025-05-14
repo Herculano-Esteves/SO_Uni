@@ -10,7 +10,7 @@ void readProgram(int fds_read_server) {
   // open fifo for client
   int fifo_fd = openFifo(SERVER_FIFO_PATH, O_RDONLY);
   if (fifo_fd < 0) {
-    write(1, "Error opening fifo\n", 20);
+    write(1, "Error opening fifo readProgram\n", 32);
     _exit(1);
   }
   // read and loop parameters

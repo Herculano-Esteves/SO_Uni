@@ -19,6 +19,7 @@ int main(int argc, char* argv[]) {
     write(1, "Exit: dclient -f\n", 18);
     _exit(1);
   }
+  CommandType state = STATE_NONE;
   int pid = getpid();
   char client_fifo_name[50];
   sprintf(client_fifo_name, CLIENT "_%d", pid);
@@ -56,6 +57,8 @@ int main(int argc, char* argv[]) {
     }
   }
 
+  state = input.type;
+
   // fifo to send the message
   int server_fd = openFifo(SERVER_FIFO_PATH, O_WRONLY);
   if (server_fd < 0) {
@@ -77,20 +80,20 @@ int main(int argc, char* argv[]) {
   MessageToClient output = initMessageToClient();
   GArray* intarray = g_array_new(FALSE, FALSE, sizeof(int));
   int loop = 1;
-  int numbers_print = 0;
   while (loop) {
     if (read(client_fd, &output, sizeof(MessageToClient)) > 0) {
-      g_array_append_vals(intarray, output.numbers, output.count);
-      numbers_print += output.count;
+      if(output.count != 0) g_array_append_vals(intarray, output.numbers, output.count);
       if (output.state == STATE_LAST) loop = 0;
+
     }
   }
+  if (state == COMMAND_S) {
 
-  if (numbers_print != 0) {
     char* buff = garray_to_string(intarray);
     write(1, buff, strlen(buff));
     write(1, "\n", 1);
     g_free(buff);
+
   } else {
     write(1, output.text, strlen(output.text));
     write(1, "\n", 1);
@@ -107,7 +110,7 @@ int main(int argc, char* argv[]) {
 
 int checkArgumentsLneght(int argc, char* argv[]) {
   if (argc >= 2 && strlen(argv[1]) > 2) return 1;    // command size
-  if (argc == 3 && (strlen(argv[2]) > 512 || strlen(argv[2]) == 0)) return 1;  // third argument size
+  if (argc >= 3 && (strlen(argv[2]) > 512 || strlen(argv[2]) == 0)) return 1;  // third argument size
   if (argc == 6) {
     if (strlen(argv[2]) > 200) return 1;
     if (strlen(argv[3]) > 200 || strlen(argv[3]) == 0) return 1;

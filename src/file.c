@@ -273,20 +273,19 @@ int read_FileInfo_from_file(int fd, FileInfo* data, int pos) {
   return 0;
 }
 
-MessageToServer* metainfo_to_message(MetaInfo* meta) {
-  MessageToServer* msg = g_new(MessageToServer, 1);
-  *msg = initMessage();
-  strncpy(msg->title, meta->title, sizeof(msg->title));
-  msg->title[sizeof(msg->title) - 1] = '\0';  // Ensure null-termination
+MessageToServer metainfo_to_message(MetaInfo* meta) {
+  MessageToServer msg = initMessage();
+  strncpy(msg.title, meta->title, sizeof(msg.title));
+  msg.title[sizeof(msg.title) - 1] = '\0';
 
-  strncpy(msg->authors, meta->authors, sizeof(msg->authors));
-  msg->authors[sizeof(msg->authors) - 1] = '\0';
+  strncpy(msg.authors, meta->authors, sizeof(msg.authors));
+  msg.authors[sizeof(msg.authors) - 1] = '\0';
 
-  strncpy(msg->year, meta->year, sizeof(msg->year));
-  msg->year[sizeof(msg->year) - 1] = '\0';
+  strncpy(msg.year, meta->year, sizeof(msg.year));
+  msg.year[sizeof(msg.year) - 1] = '\0';
 
-  strncpy(msg->path, meta->path, sizeof(msg->path));
-  msg->path[sizeof(msg->path) - 1] = '\0';
+  strncpy(msg.path, meta->path, sizeof(msg.path));
+  msg.path[sizeof(msg.path) - 1] = '\0';
   return msg;
 }
 

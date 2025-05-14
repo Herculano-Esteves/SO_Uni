@@ -24,7 +24,7 @@ int openFifo(const char* path, const int mode) {
   int fd = open(path, mode);
 
   if (fd < 0) {
-    write(2, "Error opening fifo\n", 19);
+    write(2, "Error opening fifo createFifo\n", 31);
     return -1;
   }
 
@@ -32,7 +32,7 @@ int openFifo(const char* path, const int mode) {
 }
 
 MessageToServer initMessage() {
-  MessageToServer msg = {.type = 0,
+  MessageToServer msg = {.type = -1,
                          .title = "",
                          .authors = "",
                          .year = "",
