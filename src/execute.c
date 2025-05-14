@@ -65,12 +65,28 @@ void executeProgram(char* argv[], int fds_execution_server[2],
         strcpy(new.text, input_execute.title);
         was_made = 1;
       } else if (input_execute.type == COMMAND_L) {
+        output_needed = 0;
         if(search_in_execution == 0){
           search_in_execution++;
           was_made = 1;
+
           if (fork() == 0) {
             task_l(&input_execute, data, argv, cache_keys, cache_size);
             strcpy(new.text, input_execute.title);
+                    // open client fifo
+            char client_fifo_name[50];
+            sprintf(client_fifo_name, CLIENT "_%d", input_execute.pid);
+            int fd_client = openFifo(client_fifo_name, O_WRONLY);
+
+            new.state = STATE_LAST;
+            write(fd_client, &new, sizeof(MessageToClient));
+            
+            close(fd_client);
+
+            MessageToServer send = initMessage();
+            send.state = STATE_SEARCH_END;
+            write(fds_execution_server[1], &send, sizeof(MessageToServer));
+            
             _exit(0);
           }
         }
@@ -191,7 +207,6 @@ void task_l(MessageToServer* input_execute, GHashTable* data, char* argv[],
       int count = count_lines_with_word_exec(input_execute->authors, str1);
       char logbuf[20];
       snprintf(logbuf, sizeof(logbuf), "%d", count);
-      write(1, logbuf, strlen(logbuf));
       strcpy(input_execute->title, logbuf);
     } else if (key != 0)
       strcpy(input_execute->title, "Index is empty");

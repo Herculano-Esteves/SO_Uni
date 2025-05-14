@@ -18,6 +18,7 @@ typedef enum {
 } TaskState;
 
 typedef enum {
+  COMMAND_NONE,
   COMMAND_A,
   COMMAND_C,
   COMMAND_D,

@@ -124,13 +124,14 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
       read_MetaInfo_from_file(
           fd, &meta, index_new + 1 + ((pos_meta - 1) * FILE_MAX_WRITE));
       close(fd);
+      meta.index = index;
       return meta;
     }
   }
   char buffer[32];  // enough to hold any int
   snprintf(buffer, sizeof(buffer), "NAO ENCONTREI: %d\n", index);
   write(1, buffer, strlen(buffer));
-  strcpy(meta.title, "Nothing in file");
+  strcpy(meta.title, "Index does not exist");
 
   close(fd);
   return meta;
