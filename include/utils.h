@@ -13,11 +13,22 @@ typedef enum {
   STATE_EMPTY_PROCESS,
   STATE_EMPTY_PROCESS_AND_CLOSE,
   STATE_MORE,
-  STATE_LAST
+  STATE_LAST,
+  STATE_SEARCH_END
 } TaskState;
 
+typedef enum {
+  COMMAND_NONE,
+  COMMAND_A,
+  COMMAND_C,
+  COMMAND_D,
+  COMMAND_L,
+  COMMAND_S,
+  COMMAND_F
+} CommandType;
+
 typedef struct {
-  char command[3];
+  CommandType type;
   char title[201];
   char authors[201];
   char year[5];
@@ -27,7 +38,6 @@ typedef struct {
 } MessageToServer;
 
 typedef struct {
-  char command[3];
   char text[520];
   int numbers[300];
   int count;
@@ -55,5 +65,10 @@ int count_lines_with_word_exec(const char* word, const char* filename);
 void print_CachePriority_garray(GArray* array);
 
 char* garray_to_string(GArray* array);
+
+#include <glib.h>
+#include <unistd.h>
+
+void print_query_len(int len);
 
 #endif  // UTILS_H

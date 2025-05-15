@@ -5,7 +5,7 @@
 
 #include "utils.h"
 
-void executeProgram(char* argv[], int fds_execution_server,
+void executeProgram(char* argv[], int fds_execution_server[2],
                     int fds_read_server);
 
 void task_a(int* index, MessageToServer* input_execute, GHashTable* data,

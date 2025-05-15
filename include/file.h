@@ -33,7 +33,7 @@ FileInfo initFileInfo();
 
 char* metainfo_to_string(const MetaInfo* info);
 
-MessageToServer* metainfo_to_message(MetaInfo* meta);
+MessageToServer metainfo_to_message(MetaInfo* meta);
 
 char* fileinfo_to_string(const FileInfo* info);
 

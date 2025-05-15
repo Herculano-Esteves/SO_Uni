@@ -56,9 +56,9 @@ int main(int argc, char* argv[]) {
     write(1, "Execute was created\n", 21);
     // close unused pipe end
     close(fds_read_server[0]);
-    close(fds_execution_server[1]);
-    executeProgram(argv, fds_execution_server[0], fds_read_server[1]);
+    executeProgram(argv, fds_execution_server, fds_read_server[1]);
     close(fds_read_server[1]);
+    close(fds_execution_server[1]);
     close(fds_execution_server[0]);
     write(1, "Execute is shutting down\n", 26);
     _exit(0);
@@ -91,7 +91,7 @@ int main(int argc, char* argv[]) {
     // QUERIES
     if (query->len > 0 && query_control && loop) {
       query_control = 0;
-      //printf("QUERIES a ir fazer: %d\n", query->len);
+      // printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
         MessageToServer input_execute =
             g_array_index(query, MessageToServer, i);
@@ -117,42 +117,4 @@ int main(int argc, char* argv[]) {
 
   write(1, "Dserver is shutting down\n", 26);
   return 0;
-}
-
-int input_file(char* base_path) {
-  write(1, "Enter file name:\n", 18);
-  char filename[64] = {0};
-  read(0, filename, sizeof(filename));
-  char* newline = strchr(filename, '\n');
-  if (newline) *newline = '\0';
-
-  char filepath[256];
-  snprintf(filepath, sizeof(filepath), "%s/%s", base_path, filename);
-  return open_file(filepath);
-}
-
-int index_file(GHashTable* data, char* filename) {
-  int fd = open_file(filename);
-  if (fd < 0) {
-    return -1;
-  }
-
-  int index = g_hash_table_size(data);
-  char* filename_copy = strdup(filename);
-  g_hash_table_insert(data, GINT_TO_POINTER(index), filename_copy);
-
-  return index;
-}
-
-int open_file(char* filename) {
-  int fd = open(filename, O_RDONLY);
-
-  if (fd < 0) {
-    char output[256];
-    snprintf(output, sizeof(output), "Error opening file %s\n", filename);
-    write(2, output, strlen(output));
-    return -1;
-  }
-
-  return fd;
 }

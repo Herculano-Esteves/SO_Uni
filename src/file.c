@@ -44,11 +44,10 @@ int write_message_to_file_with_index(const char* file_path,
 
   while (loop) {
     int sucess = read_FileInfo_from_file(fd, &file, loop);
-    if(sucess == -1){
+    if (sucess == -1) {
       file = initFileInfo();
       write_FileInfo_to_file(fd, &file, loop);
       write(1, "epa nao deu\n", 13);
-
     }
     for (int i = 0; i < FILE_MAX_WRITE; i++) {
       if (file.ocupied == FILE_MAX_WRITE) {
@@ -94,7 +93,7 @@ int write_message_to_file_with_index(const char* file_path,
     if (file.next == 0)
       loop = 0;
     else
-    loop++;
+      loop++;
   }
   /*
   // test
@@ -125,13 +124,14 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
       read_MetaInfo_from_file(
           fd, &meta, index_new + 1 + ((pos_meta - 1) * FILE_MAX_WRITE));
       close(fd);
+      meta.index = index;
       return meta;
     }
   }
   char buffer[32];  // enough to hold any int
   snprintf(buffer, sizeof(buffer), "NAO ENCONTREI: %d\n", index);
   write(1, buffer, strlen(buffer));
-  strcpy(meta.title, "Nothing in file");
+  strcpy(meta.title, "Index does not exist");
 
   close(fd);
   return meta;
@@ -274,20 +274,19 @@ int read_FileInfo_from_file(int fd, FileInfo* data, int pos) {
   return 0;
 }
 
-MessageToServer* metainfo_to_message(MetaInfo* meta) {
-  MessageToServer* msg = g_new(MessageToServer, 1);
-  *msg = initMessage();
-  strncpy(msg->title, meta->title, sizeof(msg->title));
-  msg->title[sizeof(msg->title) - 1] = '\0';  // Ensure null-termination
+MessageToServer metainfo_to_message(MetaInfo* meta) {
+  MessageToServer msg = initMessage();
+  strncpy(msg.title, meta->title, sizeof(msg.title));
+  msg.title[sizeof(msg.title) - 1] = '\0';
 
-  strncpy(msg->authors, meta->authors, sizeof(msg->authors));
-  msg->authors[sizeof(msg->authors) - 1] = '\0';
+  strncpy(msg.authors, meta->authors, sizeof(msg.authors));
+  msg.authors[sizeof(msg.authors) - 1] = '\0';
 
-  strncpy(msg->year, meta->year, sizeof(msg->year));
-  msg->year[sizeof(msg->year) - 1] = '\0';
+  strncpy(msg.year, meta->year, sizeof(msg.year));
+  msg.year[sizeof(msg.year) - 1] = '\0';
 
-  strncpy(msg->path, meta->path, sizeof(msg->path));
-  msg->path[sizeof(msg->path) - 1] = '\0';
+  strncpy(msg.path, meta->path, sizeof(msg.path));
+  msg.path[sizeof(msg.path) - 1] = '\0';
   return msg;
 }
 
@@ -398,7 +397,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
     return -1;
   }
 
-  char logbuf[25];
+  char logbuf[25] = {0};
   if (bytes_read == 0) {
     if (lseek(fd, 0, SEEK_SET) == (off_t)-1) {
       write(2, "ERROR SEEKING FILE load_server 2\n", 34);
@@ -410,7 +409,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
 
     snprintf(logbuf, sizeof(logbuf), "CRIOU COM INDEX %d\n",
              server_cache->prevIndex);
-    write(1, logbuf, sizeof(logbuf));
+    write(1, logbuf, strlen(logbuf));
 
     write(fd, server_cache, sizeof(ServerCache));
   } else {
@@ -472,7 +471,8 @@ int save_server(ServerCache* server_cache, GArray* cache_keys) {
 
   bytes_written =
       write(fd, cache_keys->data, sizeof(CachePriority) * cache_keys->len);
-  if (bytes_written == -1 || (size_t)bytes_written != sizeof(CachePriority) * cache_keys->len) {
+  if (bytes_written == -1 ||
+      (size_t)bytes_written != sizeof(CachePriority) * cache_keys->len) {
     write(2, "ERROR WRITING FILE 2 save server\n", 34);
     close(fd);
     return -1;

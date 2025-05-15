@@ -24,7 +24,7 @@ int openFifo(const char* path, const int mode) {
   int fd = open(path, mode);
 
   if (fd < 0) {
-    write(2, "Error opening fifo\n", 19);
+    write(2, "Error opening fifo createFifo\n", 31);
     return -1;
   }
 
@@ -32,7 +32,7 @@ int openFifo(const char* path, const int mode) {
 }
 
 MessageToServer initMessage() {
-  MessageToServer msg = {.command = "",
+  MessageToServer msg = {.type = -1,
                          .title = "",
                          .authors = "",
                          .year = "",
@@ -44,7 +44,7 @@ MessageToServer initMessage() {
 
 MessageToClient initMessageToClient() {
   MessageToClient msg = {
-      .command = "", .text = "", .numbers = {0}, .state = STATE_NONE};
+      .text = "", .numbers = {0}, .count = 0, .state = STATE_NONE};
   return msg;
 }
 
@@ -176,4 +176,10 @@ char* garray_to_string(GArray* array) {
   sprintf(ptr, "]");
 
   return result;
+}
+
+void print_query_len(int len) {
+  gchar* msg = g_strdup_printf("query len = %d\n", len);
+  write(1, msg, strlen(msg));
+  g_free(msg);
 }
