@@ -7,6 +7,7 @@
 
 #include "cache.h"
 #include "file.h"
+#include "glib.h"
 #include "sys/wait.h"
 
 void executeProgram(char* argv[], int fds_execution_server[2],
@@ -71,6 +72,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
           was_made = 1;
 
           if (fork() == 0) {
+            g_array_free(query, TRUE);
             task_l(&input_execute, data, argv, cache_keys, cache_size);
             strcpy(new.text, input_execute.title);
                     // open client fifo
@@ -80,13 +82,13 @@ void executeProgram(char* argv[], int fds_execution_server[2],
 
             new.state = STATE_LAST;
             write(fd_client, &new, sizeof(MessageToClient));
-            
+
             close(fd_client);
 
             MessageToServer send = initMessage();
             send.state = STATE_SEARCH_END;
             write(fds_execution_server[1], &send, sizeof(MessageToServer));
-            
+
             _exit(0);
           }
         }
@@ -97,6 +99,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
           search_in_execution++;
           was_made = 1;
           if (fork() == 0) {
+            g_array_free(query, TRUE);
             task_s(&input_execute, data, cache_keys, argv, &output_needed,
                    cache_size, index);
             MessageToServer send = initMessage();
@@ -325,13 +328,13 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
         while (sent < total) {
           MessageToClient msg;
           memset(&msg, 0, sizeof(MessageToClient));  // Clear structure
-  
+
           msg.count = (total - sent) > 300 ? 300 : (total - sent);
-  
+
           for (int i = 0; i < msg.count; ++i) {
             msg.numbers[i] = g_array_index(numbers, int, sent + i);
           }
-  
+
           if (sent + msg.count < total) {
             msg.state = STATE_MORE;
           } else {
@@ -341,10 +344,10 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
             }
             msg.state = STATE_LAST;
           }
-  
+
           // send msg to client here
           write(fd_client, &msg, sizeof(MessageToClient));
-  
+
           sent += msg.count;
         }
       }
