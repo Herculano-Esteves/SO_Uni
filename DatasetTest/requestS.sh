@@ -6,7 +6,7 @@ START_TIME=$(date +%s%3N)
 
 TOTAL_COUNT=0
 REPEAT_TIMES=1
-LIMIT_PER_RUN=3
+LIMIT_PER_RUN=9
 
 for run in $(seq 1 "$REPEAT_TIMES"); do
     echo "====== Run #$run ======"

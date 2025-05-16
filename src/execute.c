@@ -35,7 +35,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
           0) {
         if (input.state == STATE_CLOSE) loop = 0;
         if (input.state == STATE_SEARCH_END) {
-          search_in_execution = 0;
+          search_in_execution--;
         } else {
           addToQuery(query, input);
         }
@@ -67,7 +67,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
         was_made = 1;
       } else if (input_execute.type == COMMAND_L) {
         output_needed = 0;
-        if(search_in_execution == 0){
+        if(search_in_execution < 3){
           search_in_execution++;
           was_made = 1;
 
@@ -95,7 +95,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
       } else if (input_execute.type == COMMAND_S) {
         output_needed = 0;
 
-        if (search_in_execution == 0) {
+        if (search_in_execution < 3) {
           search_in_execution++;
           was_made = 1;
           if (fork() == 0) {
@@ -125,8 +125,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
       }
       if (was_made) {
         query = g_array_remove_index(query, i);
-      } else
-        i++;
+      } else i++;
 
       // print_query_len(query->len);
     }
