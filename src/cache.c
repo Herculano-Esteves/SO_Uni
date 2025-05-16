@@ -34,16 +34,18 @@ MessageToServer get_from_cache(GHashTable* table, int index, GArray* keys) {
   return *temp;
 }
 
+// will return the data from the database either form the cache or from the disk
 MessageToServer get_from_database(GArray* keys, GHashTable* table, int index,
-                                   int cache_sized, int update_cache) {
+                                  int cache_sized, int update_cache) {
   if (index <= 0) return initMessage();
+  // if found in cache
   if (cache_contains(table, index)) {
     return get_from_cache(table, index, keys);
   }
   MessageToServer temp = initMessage();
   MetaInfo meta = find_metainfo_from_file(PATH_TO_WRITE, index);
-  if (meta.index > 0){
-    temp = metainfo_to_message(&meta);
+  if (meta.index > 0) {
+    temp = metainfo_to_message(meta);
     temp.type = COMMAND_NONE;
     if (update_cache)
       insert_in_cache(keys, table, temp, &index, cache_sized, 0);
@@ -56,7 +58,7 @@ int insert_in_cache(GArray* keys, GHashTable* table,
                     int add_to_file) {
   if (cache_size == keys->len && cache_size != 0) {
     remove_unwanted_key_from_cache(keys, table);
-    // FIFO
+    // FIFO function to test cache
     // remove_unwanted_key_from_cache_FIFO(keys, table);
   }
 
@@ -128,6 +130,7 @@ void remove_from_cache(GArray* keys, GHashTable* table, int index) {
   }
 }
 
+// remove the key with the lowest timestamp
 void remove_unwanted_key_from_cache(GArray* keys, GHashTable* table) {
   CachePriority cache = g_array_index(keys, CachePriority, 0);
   int key_to_remove = cache.key;

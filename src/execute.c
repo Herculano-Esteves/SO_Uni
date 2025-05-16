@@ -23,17 +23,21 @@ void executeProgram(char* argv[], int fds_execution_server[2],
   int fd = open(PATH_TO_WRITE, O_RDWR | O_CREAT, 0644);
   close(fd);
 
+  // update the index
   int index = server_cache.prevIndex;
   int loop = 1;
   int search_in_execution = 0;
   GArray* query = createQuery();
+  // loop of execution
   while (loop || search_in_execution) {
     MessageToServer input = initMessage();
+    // loop to recieve messages from parent
     input.state = STATE_MORE;
     while (input.state == STATE_MORE) {
       if ((read(fds_execution_server[0], &input, sizeof(MessageToServer))) >
           0) {
         if (input.state == STATE_CLOSE) loop = 0;
+        // state when any search is finished
         if (input.state == STATE_SEARCH_END) {
           search_in_execution--;
         } else {
@@ -42,11 +46,17 @@ void executeProgram(char* argv[], int fds_execution_server[2],
       }
     }
 
+    // loop to execute queries
     int i = 0;
     while (i < query->len) {
+      // if outupt is made by the task or needed by the querie manager
       int output_needed = 1;
+      // if the task was finished or skipped (when search_in_execution > 2
+      // was_made will be 0)
       int was_made = 0;
+      // request to execute
       MessageToServer input_execute = g_array_index(query, MessageToServer, i);
+      // message to send to client
       MessageToClient new = initMessageToClient();
 
       if (input_execute.type == COMMAND_A) {
@@ -67,7 +77,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
         was_made = 1;
       } else if (input_execute.type == COMMAND_L) {
         output_needed = 0;
-        if(search_in_execution < 3){
+        if (search_in_execution < 3) {
           search_in_execution++;
           was_made = 1;
 
@@ -75,7 +85,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
             g_array_free(query, TRUE);
             task_l(&input_execute, data, argv, cache_keys, cache_size);
             strcpy(new.text, input_execute.title);
-                    // open client fifo
+            // open client fifo
             char client_fifo_name[50];
             sprintf(client_fifo_name, CLIENT "_%d", input_execute.pid);
             int fd_client = openFifo(client_fifo_name, O_WRONLY);
@@ -123,15 +133,16 @@ void executeProgram(char* argv[], int fds_execution_server[2],
 
         close(fd_client);
       }
+      // control of garray index
       if (was_made) {
         query = g_array_remove_index(query, i);
-      } else i++;
-
-      // print_query_len(query->len);
+      } else
+        i++;
     }
 
+    // communication with the parent to inform if the execute query is empty or
+    // requested to close
     MessageToServer input_empty = initMessage();
-
     if (loop) {
       input_empty.state = STATE_EMPTY_PROCESS;
       write(fds_read_server, &input_empty, sizeof(MessageToServer));
@@ -141,6 +152,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
     }
   }
 
+  // free memory
   g_array_free(query, TRUE);
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
@@ -314,7 +326,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       int total = numbers->len;
       int sent = 0;
 
-      if(total == 0) {
+      if (total == 0) {
         while (processes_wait > 1) {
           wait(NULL);
           processes_wait--;
@@ -351,7 +363,6 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
         }
       }
 
-
       close(fd_client);
 
     } else {
@@ -379,7 +390,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       int total = numbers->len;
       int sent = 0;
 
-      if(total == 0) {
+      if (total == 0) {
         MessageToClient msg = initMessageToClient();
         msg.state = STATE_LAST;
         write(fd_client, &msg, sizeof(MessageToClient));

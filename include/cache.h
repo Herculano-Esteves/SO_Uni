@@ -22,7 +22,7 @@ void load_cache(GArray* cache_keys, GHashTable* table);
 MessageToServer get_from_cache(GHashTable* table, int index, GArray* keys);
 
 MessageToServer get_from_database(GArray* keys, GHashTable* table, int index,
-                                   int cache_sized, int update_cache);
+                                  int cache_sized, int update_cache);
 
 int insert_in_cache(GArray* keys, GHashTable* table,
                     MessageToServer input_execute, int* index, int cache_size,
