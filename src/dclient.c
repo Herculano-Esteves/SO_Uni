@@ -9,6 +9,7 @@
 #include "utils.h"
 
 int main(int argc, char* argv[]) {
+  // check arguments size
   if (argc < 2 || argc > 6 || strlen(argv[1]) != 2 ||
       checkArgumentsLneght(argc, argv)) {
     write(1, "Size limit for arguments: 512\n", 31);
@@ -19,33 +20,31 @@ int main(int argc, char* argv[]) {
     write(1, "Exit: dclient -f\n", 18);
     _exit(1);
   }
+  // state of the command
   CommandType state = STATE_NONE;
-  int pid = getpid();
-  char client_fifo_name[50];
-  sprintf(client_fifo_name, CLIENT "_%d", pid);
-  if (createFifo(client_fifo_name) < 0) _exit(1);
-
+  // message to send initialization
   MessageToServer input = initMessage();
 
-  input.state = STATE_NONE;
-  input.pid = pid;
   if (strncmp(argv[1], "-f", 2) == 0) {
     input.type = COMMAND_F;
     input.state = STATE_CLOSE;
-    printf("PRINT F\n");
   } else if (strncmp(argv[1], "-a", 2) == 0) {
     input.type = COMMAND_A;
   } else if (strncmp(argv[1], "-c", 2) == 0) {
     input.type = COMMAND_C;
-    printf("PRINT C\n");
   } else if (strncmp(argv[1], "-d", 2) == 0) {
     input.type = COMMAND_D;
   } else if (strncmp(argv[1], "-l", 2) == 0) {
     input.type = COMMAND_L;
   } else if (strncmp(argv[1], "-s", 2) == 0) {
     input.type = COMMAND_S;
-  } else
-    printf("Invalid command\n");
+  } else {
+    write(1, "Invalid command\n", 17);
+    _exit(1);
+  }
+
+  // fill the message with the arguments
+  state = input.type;
   if (argc > 2) {
     snprintf(input.title, sizeof(input.title), "%s", argv[2]);
     if (argc > 3) {
@@ -57,7 +56,12 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  state = input.type;
+  // create fifo for client
+  int pid = getpid();
+  char client_fifo_name[50];
+  sprintf(client_fifo_name, CLIENT "_%d", pid);
+  input.pid = pid;
+  if (createFifo(client_fifo_name) < 0) _exit(1);
 
   // fifo to send the message
   int server_fd = openFifo(SERVER_FIFO_PATH, O_WRONLY);
@@ -77,18 +81,18 @@ int main(int argc, char* argv[]) {
     _exit(1);
   }
 
+  // message to recieve
   MessageToClient output = initMessageToClient();
   GArray* intarray = g_array_new(FALSE, FALSE, sizeof(int));
   int loop = 1;
   while (loop) {
     if (read(client_fd, &output, sizeof(MessageToClient)) > 0) {
-      if(output.count != 0) g_array_append_vals(intarray, output.numbers, output.count);
+      if (output.count != 0)
+        g_array_append_vals(intarray, output.numbers, output.count);
       if (output.state == STATE_LAST) loop = 0;
-
     }
   }
   if (state == COMMAND_S) {
-
     char* buff = garray_to_string(intarray);
     write(1, buff, strlen(buff));
     write(1, "\n", 1);
@@ -109,8 +113,9 @@ int main(int argc, char* argv[]) {
 }
 
 int checkArgumentsLneght(int argc, char* argv[]) {
-  if (argc >= 2 && strlen(argv[1]) > 2) return 1;    // command size
-  if (argc >= 3 && (strlen(argv[2]) > 512 || strlen(argv[2]) == 0)) return 1;  // third argument size
+  if (argc >= 2 && strlen(argv[1]) > 2) return 1;  // command size
+  if (argc >= 3 && (strlen(argv[2]) > 512 || strlen(argv[2]) == 0))
+    return 1;  // third argument size
   if (argc == 6) {
     if (strlen(argv[2]) > 200) return 1;
     if (strlen(argv[3]) > 200 || strlen(argv[3]) == 0) return 1;

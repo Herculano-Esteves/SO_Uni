@@ -73,13 +73,16 @@ int main(int argc, char* argv[]) {
   int loop = 1;
   int query_control = 1;
   GArray* query = createQuery();
+  // loop to recieve messages from reader and execute
   while (loop) {
     // INPUTS
     MessageToServer input = initMessage();
     if ((read(fds_read_server[0], &input, sizeof(MessageToServer))) > 0) {
+      // state to close the server
       if (input.state == STATE_EMPTY_PROCESS_AND_CLOSE) {
         loop = 0;
       }
+      // state to tell the server to send more requests to execute
       if (input.state == STATE_EMPTY_PROCESS) {
         query_control = 1;
       } else {
@@ -91,7 +94,6 @@ int main(int argc, char* argv[]) {
     // QUERIES
     if (query->len > 0 && query_control && loop) {
       query_control = 0;
-      // printf("QUERIES a ir fazer: %d\n", query->len);
       for (int i = 0; i < query->len; i++) {
         MessageToServer input_execute =
             g_array_index(query, MessageToServer, i);

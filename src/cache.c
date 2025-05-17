@@ -28,47 +28,44 @@ void load_cache(GArray* cache_keys, GHashTable* table) {
   }
 }
 
-MessageToServer get_from_cache(GHashTable* table, int index, GArray* keys) {
-  MessageToServer* temp = g_hash_table_lookup(table, &index);
+MetaInfo get_from_cache(GHashTable* table, int index, GArray* keys) {
+  MetaInfo* temp = g_hash_table_lookup(table, &index);
   update_element_from_cache(keys, index);
   return *temp;
 }
 
-MessageToServer get_from_database(GArray* keys, GHashTable* table, int index,
-                                   int cache_sized, int update_cache) {
-  if (index <= 0) return initMessage();
+// will return the data from the database either form the cache or from the disk
+MetaInfo get_from_database(GArray* keys, GHashTable* table, int index,
+                           int cache_sized, int update_cache) {
+  if (index <= 0) return initMetaInfo();
+  // if found in cache
   if (cache_contains(table, index)) {
     return get_from_cache(table, index, keys);
   }
-  MessageToServer temp = initMessage();
   MetaInfo meta = find_metainfo_from_file(PATH_TO_WRITE, index);
-  if (meta.index > 0){
-    temp = metainfo_to_message(&meta);
-    temp.type = COMMAND_NONE;
+  if (meta.index > 0) {
     if (update_cache)
-      insert_in_cache(keys, table, temp, &index, cache_sized, 0);
+      insert_in_cache(keys, table, meta, &index, cache_sized, 0);
   }
-  return temp;
+  return meta;
 }
 
-int insert_in_cache(GArray* keys, GHashTable* table,
-                    MessageToServer input_execute, int* index, int cache_size,
-                    int add_to_file) {
+int insert_in_cache(GArray* keys, GHashTable* table, MetaInfo input_execute,
+                    int* index, int cache_size, int add_to_file) {
   if (cache_size == keys->len && cache_size != 0) {
     remove_unwanted_key_from_cache(keys, table);
-    // FIFO
+    // FIFO function to test cache
     // remove_unwanted_key_from_cache_FIFO(keys, table);
   }
 
   // alocate message
-  MessageToServer* new_msg = g_new0(MessageToServer, 1);
-  memcpy(new_msg, &input_execute, sizeof(MessageToServer));
+  MetaInfo* new_msg = g_new0(MetaInfo, 1);
+  memcpy(new_msg, &input_execute, sizeof(MetaInfo));
 
   // FILE MANAGEMENT
   int new_pos;
   if (add_to_file) {
-    new_pos =
-        write_message_to_file_with_index(PATH_TO_WRITE, &input_execute, index);
+    new_pos = write_message_to_file_with_index(PATH_TO_WRITE, new_msg, index);
   } else
     new_pos = *index;
 
@@ -77,7 +74,6 @@ int insert_in_cache(GArray* keys, GHashTable* table,
   *key_ptr = new_pos;
 
   // insert in hashtable
-  new_msg->type = 0;
   g_hash_table_insert(table, key_ptr, new_msg);
   // insert keys to cache
   if (cache_size != 0) {
@@ -128,6 +124,7 @@ void remove_from_cache(GArray* keys, GHashTable* table, int index) {
   }
 }
 
+// remove the key with the lowest timestamp
 void remove_unwanted_key_from_cache(GArray* keys, GHashTable* table) {
   CachePriority cache = g_array_index(keys, CachePriority, 0);
   int key_to_remove = cache.key;

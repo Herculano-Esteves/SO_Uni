@@ -6,7 +6,7 @@ START_TIME=$(date +%s%3N)
 
 TOTAL_COUNT=0
 REPEAT_TIMES=1
-LIMIT_PER_RUN=3
+LIMIT_PER_RUN=9
 
 for run in $(seq 1 "$REPEAT_TIMES"); do
     echo "====== Run #$run ======"
@@ -14,7 +14,7 @@ for run in $(seq 1 "$REPEAT_TIMES"); do
     for ((i = 1; i <= LIMIT_PER_RUN; i++)); do
         TOTAL_COUNT=$((TOTAL_COUNT + 1))
         echo "Running ./bin/dclient -s ola (request #$TOTAL_COUNT)"
-        ./bin/dclient -s ola 10 &
+        ./bin/dclient -s ola 5 &
     done
 done
 

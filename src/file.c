@@ -19,10 +19,9 @@ FileInfo initFileInfo() {
   return file;
 }
 
+// will write metainfo to file knowing the position with its index
 int write_message_to_file_with_index(const char* file_path,
-                                     MessageToServer* input_execute,
-                                     int* index) {
-  MetaInfo meta = initMetaInfo();
+                                     MetaInfo* input_execute, int* index) {
   FileInfo file = initFileInfo();
   int loop = 1;
   int counter = 1;
@@ -55,14 +54,8 @@ int write_message_to_file_with_index(const char* file_path,
         break;
       } else if (file.index[i] == 0) {
         if (*index != counter) {
-          fill_metainfo(&meta, counter, input_execute->title,
-                        input_execute->authors, input_execute->year,
-                        input_execute->path);
           file.index[i] = counter;
         } else {
-          fill_metainfo(&meta, *index, input_execute->title,
-                        input_execute->authors, input_execute->year,
-                        input_execute->path);
           file.index[i] = *index;
           counter = 0;
         }
@@ -74,16 +67,9 @@ int write_message_to_file_with_index(const char* file_path,
           write_FileInfo_to_file(fd, &newFile, loop + 1);
         }
 
-        write_MetaInfo_to_file(file_path, &meta,
+        write_MetaInfo_to_file(file_path, input_execute,
                                i + 1 + ((loop - 1) * FILE_MAX_WRITE));
         write_FileInfo_to_file(fd, &file, loop);
-        /*
-        // test
-        char* filetemp2;
-        filetemp2 = fileinfo_to_string(&file);
-        write(1, filetemp2, strlen(filetemp2));
-        g_free(filetemp2);
-        */
         close(fd);
         if (counter) return counter;
         return (*index)++;
@@ -95,18 +81,12 @@ int write_message_to_file_with_index(const char* file_path,
     else
       loop++;
   }
-  /*
-  // test
-  char* filetemp2;
-  filetemp2 = fileinfo_to_string(&file);
-  write(1, filetemp2, strlen(filetemp2));
-  g_free(filetemp2);
-  */
 
   close(fd);
   return 0;
 }
 
+// will return the metainfo from the file knowing the index
 MetaInfo find_metainfo_from_file(const char* file_path, int index) {
   MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
@@ -137,6 +117,8 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
   return meta;
 }
 
+// will only remove the index from the header not the metainfo (lazy aproach, it
+// will be wrtiten over)
 int remove_metainfo_from_file(const char* file_path, int index) {
   int fd = open(file_path, O_RDWR | O_CREAT, 0644);
   if (fd == -1) {
@@ -274,18 +256,18 @@ int read_FileInfo_from_file(int fd, FileInfo* data, int pos) {
   return 0;
 }
 
-MessageToServer metainfo_to_message(MetaInfo* meta) {
+MessageToServer metainfo_to_message(MetaInfo meta) {
   MessageToServer msg = initMessage();
-  strncpy(msg.title, meta->title, sizeof(msg.title));
+  strncpy(msg.title, meta.title, sizeof(msg.title));
   msg.title[sizeof(msg.title) - 1] = '\0';
 
-  strncpy(msg.authors, meta->authors, sizeof(msg.authors));
+  strncpy(msg.authors, meta.authors, sizeof(msg.authors));
   msg.authors[sizeof(msg.authors) - 1] = '\0';
 
-  strncpy(msg.year, meta->year, sizeof(msg.year));
+  strncpy(msg.year, meta.year, sizeof(msg.year));
   msg.year[sizeof(msg.year) - 1] = '\0';
 
-  strncpy(msg.path, meta->path, sizeof(msg.path));
+  strncpy(msg.path, meta.path, sizeof(msg.path));
   msg.path[sizeof(msg.path) - 1] = '\0';
   return msg;
 }
@@ -360,7 +342,7 @@ int fill_metainfo(MetaInfo* info, int index, const char* title,
   // Fill the structure
   info->index = index;
   strncpy(info->title, title, 200);
-  info->title[200] = '\0';  // Ensure null termination
+  info->title[200] = '\0';
   strncpy(info->authors, authors, 200);
   info->authors[200] = '\0';
   strncpy(info->year, year, 4);
@@ -376,6 +358,7 @@ ServerCache initServerCache() {
   return server_cache;
 }
 
+// will load the previous server state from the file
 int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
   // Create in case it doesnt exist
   int fd = open(PATH_TO_SERVER, O_RDWR | O_CREAT, 0644);
@@ -426,6 +409,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
       real_size = server_cache->prevCacheSize;
 
     g_array_set_size(cache_keys, real_size);
+    memset(cache_keys->data, 0, sizeof(CachePriority) * real_size);
 
     bytes_read = read(fd, cache_keys->data, sizeof(CachePriority) * real_size);
     if (bytes_read == -1) {
@@ -443,6 +427,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
   return 0;
 }
 
+// will save the server state to the file
 int save_server(ServerCache* server_cache, GArray* cache_keys) {
   int fd = open(PATH_TO_SERVER, O_WRONLY | O_CREAT, 0644);
   if (fd == -1) {
@@ -478,8 +463,8 @@ int save_server(ServerCache* server_cache, GArray* cache_keys) {
     return -1;
   }
 
-  char logbuf[25];
-  snprintf(logbuf, sizeof(logbuf), "salvou DE INDEX %d\n",
+  char logbuf[45];
+  snprintf(logbuf, sizeof(logbuf), "Saved with index %d\n",
            server_cache->prevIndex);
   write(1, logbuf, strlen(logbuf));
 

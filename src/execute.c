@@ -23,34 +23,44 @@ void executeProgram(char* argv[], int fds_execution_server[2],
   int fd = open(PATH_TO_WRITE, O_RDWR | O_CREAT, 0644);
   close(fd);
 
+  // update the index
   int index = server_cache.prevIndex;
   int loop = 1;
   int search_in_execution = 0;
   GArray* query = createQuery();
+  // loop of execution
   while (loop || search_in_execution) {
     MessageToServer input = initMessage();
+    // loop to recieve messages from parent
     input.state = STATE_MORE;
     while (input.state == STATE_MORE) {
       if ((read(fds_execution_server[0], &input, sizeof(MessageToServer))) >
           0) {
         if (input.state == STATE_CLOSE) loop = 0;
+        // state when any search is finished
         if (input.state == STATE_SEARCH_END) {
-          search_in_execution = 0;
+          search_in_execution--;
         } else {
           addToQuery(query, input);
         }
       }
     }
 
+    // loop to execute queries
     int i = 0;
     while (i < query->len) {
+      // if outupt is made by the task or needed by the querie manager
       int output_needed = 1;
+      // if the task was finished or skipped (when search_in_execution > 2
+      // was_made will be 0)
       int was_made = 0;
+      // request to execute
       MessageToServer input_execute = g_array_index(query, MessageToServer, i);
+      // message to send to client
       MessageToClient new = initMessageToClient();
 
       if (input_execute.type == COMMAND_A) {
-        task_a(&index, &input_execute, data, cache_keys, cache_size);
+        task_a(&index, &input_execute, data, cache_keys, cache_size, argv[1]);
         strcpy(new.text, input_execute.title);
         was_made = 1;
       } else if (input_execute.type == COMMAND_C) {
@@ -67,7 +77,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
         was_made = 1;
       } else if (input_execute.type == COMMAND_L) {
         output_needed = 0;
-        if(search_in_execution == 0){
+        if (search_in_execution < 3) {
           search_in_execution++;
           was_made = 1;
 
@@ -75,7 +85,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
             g_array_free(query, TRUE);
             task_l(&input_execute, data, argv, cache_keys, cache_size);
             strcpy(new.text, input_execute.title);
-                    // open client fifo
+            // open client fifo
             char client_fifo_name[50];
             sprintf(client_fifo_name, CLIENT "_%d", input_execute.pid);
             int fd_client = openFifo(client_fifo_name, O_WRONLY);
@@ -95,7 +105,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
       } else if (input_execute.type == COMMAND_S) {
         output_needed = 0;
 
-        if (search_in_execution == 0) {
+        if (search_in_execution < 3) {
           search_in_execution++;
           was_made = 1;
           if (fork() == 0) {
@@ -123,16 +133,16 @@ void executeProgram(char* argv[], int fds_execution_server[2],
 
         close(fd_client);
       }
+      // control of garray index
       if (was_made) {
         query = g_array_remove_index(query, i);
       } else
         i++;
-
-      // print_query_len(query->len);
     }
 
+    // communication with the parent to inform if the execute query is empty or
+    // requested to close
     MessageToServer input_empty = initMessage();
-
     if (loop) {
       input_empty.state = STATE_EMPTY_PROCESS;
       write(fds_read_server, &input_empty, sizeof(MessageToServer));
@@ -142,6 +152,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
     }
   }
 
+  // free memory
   g_array_free(query, TRUE);
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
@@ -153,13 +164,28 @@ void executeProgram(char* argv[], int fds_execution_server[2],
 }
 
 void task_a(int* index, MessageToServer* input_execute, GHashTable* data,
-            GArray* cache_keys, int cache_size) {
-  int new_pos =
-      insert_in_cache(cache_keys, data, *input_execute, index, cache_size, 1);
+            GArray* cache_keys, int cache_size, char* path_files) {
+  char str1[300];
+  snprintf(str1, sizeof(str1), "%s/%s", path_files, input_execute->path);
+  int fd = open(str1, O_RDONLY);
+  if (fd != -1) {
+    close(fd);
+    MetaInfo new_msg = initMetaInfo();
+    fill_metainfo(&new_msg, *index, input_execute->title,
+                  input_execute->authors, input_execute->year,
+                  input_execute->path);
+    int new_pos =
+        insert_in_cache(cache_keys, data, new_msg, index, cache_size, 1);
 
-  char logbuf[25];
-  snprintf(logbuf, sizeof(logbuf), "Document %d indexed", new_pos);
-  strcpy(input_execute->title, logbuf);
+    char logbuf[25];
+    snprintf(logbuf, sizeof(logbuf), "Document %d indexed", new_pos);
+    strcpy(input_execute->title, logbuf);
+  } else {
+    char logbuf[65 + 40];
+    snprintf(logbuf, sizeof(logbuf), "Document with path \'%s\' does not exist",
+             input_execute->path);
+    strcpy(input_execute->title, logbuf);
+  }
 }
 
 void task_c(MessageToServer* input_execute, GHashTable* data,
@@ -168,9 +194,8 @@ void task_c(MessageToServer* input_execute, GHashTable* data,
     strcpy(input_execute->title, "Usage: dclient -c <key>");
   } else {
     int key = atoi(input_execute->title);
-    MessageToServer temp =
-        get_from_database(cache_keys, data, key, cached_size, 1);
-    if (temp.type != -1) {
+    MetaInfo temp = get_from_database(cache_keys, data, key, cached_size, 1);
+    if (temp.index != -1) {
       strcpy(input_execute->title, temp.title);
       strcpy(input_execute->authors, temp.authors);
       strcpy(input_execute->year, temp.year);
@@ -202,9 +227,8 @@ void task_l(MessageToServer* input_execute, GHashTable* data, char* argv[],
     strcpy(input_execute->title, "Usage: dclient -l <key_not_zero> <word>");
   } else {
     int key = atoi(input_execute->title);
-    MessageToServer temp =
-        get_from_database(cache_keys, data, key, cached_size, 1);
-    if (temp.type != -1) {
+    MetaInfo temp = get_from_database(cache_keys, data, key, cached_size, 1);
+    if (temp.index != -1) {
       char str1[300];
       snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);
       int count = count_lines_with_word_exec(input_execute->authors, str1);
@@ -244,9 +268,9 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
 
         if (fork() == 0) {
           for (int i = start_index; i <= end_index; i++) {
-            MessageToServer temp =
+            MetaInfo temp =
                 get_from_database(cache_keys, data, i, cache_size, 0);
-            if (temp.type != -1) {
+            if (temp.index != -1) {
               char str1[300];
               snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);
 
@@ -294,9 +318,8 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       end_index = index - 1;
 
       for (int i = start_index; i <= end_index; i++) {
-        MessageToServer temp =
-            get_from_database(cache_keys, data, i, cache_size, 0);
-        if (temp.type != -1) {
+        MetaInfo temp = get_from_database(cache_keys, data, i, cache_size, 0);
+        if (temp.index != -1) {
           char str1[300];
           snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);
 
@@ -315,7 +338,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       int total = numbers->len;
       int sent = 0;
 
-      if(total == 0) {
+      if (total == 0) {
         while (processes_wait > 1) {
           wait(NULL);
           processes_wait--;
@@ -352,16 +375,14 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
         }
       }
 
-
       close(fd_client);
 
     } else {
       write(1, "NAO FIZ FORKS\n", 15);
 
       for (int i = 1; i < index; i++) {
-        MessageToServer temp =
-            get_from_database(cache_keys, data, i, cache_size, 0);
-        if (temp.type != -1) {
+        MetaInfo temp = get_from_database(cache_keys, data, i, cache_size, 0);
+        if (temp.index != -1) {
           char str1[300];
           snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);
 
@@ -380,7 +401,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       int total = numbers->len;
       int sent = 0;
 
-      if(total == 0) {
+      if (total == 0) {
         MessageToClient msg = initMessageToClient();
         msg.state = STATE_LAST;
         write(fd_client, &msg, sizeof(MessageToClient));
