@@ -409,6 +409,7 @@ int load_server(ServerCache* server_cache, GArray* cache_keys, int size) {
       real_size = server_cache->prevCacheSize;
 
     g_array_set_size(cache_keys, real_size);
+    memset(cache_keys->data, 0, sizeof(CachePriority) * real_size);
 
     bytes_read = read(fd, cache_keys->data, sizeof(CachePriority) * real_size);
     if (bytes_read == -1) {
@@ -462,8 +463,8 @@ int save_server(ServerCache* server_cache, GArray* cache_keys) {
     return -1;
   }
 
-  char logbuf[25];
-  snprintf(logbuf, sizeof(logbuf), "salvou DE INDEX %d\n",
+  char logbuf[45];
+  snprintf(logbuf, sizeof(logbuf), "Saved with index %d\n",
            server_cache->prevIndex);
   write(1, logbuf, strlen(logbuf));
 
