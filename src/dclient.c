@@ -28,16 +28,48 @@ int main(int argc, char* argv[]) {
   if (strncmp(argv[1], "-f", 2) == 0) {
     input.type = COMMAND_F;
     input.state = STATE_CLOSE;
+    if (argc > 2) {
+      write(1, "Usage: dclient -f\n", 18);
+      _exit(1);
+    }
   } else if (strncmp(argv[1], "-a", 2) == 0) {
     input.type = COMMAND_A;
+    if (argc != 6) {
+      write(1, "Usage: dclient -a <title> <authors> <year> <path>\n", 51);
+      _exit(1);
+    }
   } else if (strncmp(argv[1], "-c", 2) == 0) {
     input.type = COMMAND_C;
+    if (argc > 3) {
+      write(1, "Usage: dclient -c <index>\n", 27);
+      _exit(1);
+    }
   } else if (strncmp(argv[1], "-d", 2) == 0) {
     input.type = COMMAND_D;
+    if (argc > 3) {
+      write(1, "Usage: dclient -d <index>\n", 27);
+      _exit(1);
+    }
   } else if (strncmp(argv[1], "-l", 2) == 0) {
     input.type = COMMAND_L;
+    if (argc > 4) {
+      write(1, "Usage: dclient -l <key_not_zero> <word>\n", 38);
+      _exit(1);
+    }
   } else if (strncmp(argv[1], "-s", 2) == 0) {
     input.type = COMMAND_S;
+    if (argc < 3) {
+      write(1, "Usage: dclient -s <word> <process_numbers_optional>\n", 52);
+      _exit(1);
+    }
+    if (argc > 3 && atoi(argv[3]) == 0) {
+      write(1, "Usage: dclient -s <word> <process_numbers_optional>\n", 52);
+      _exit(1);
+    }
+    if (argc > 4) {
+      write(1, "Usage: dclient -s <word> <process_numbers_optional>\n", 52);
+      _exit(1);
+    }
   } else {
     write(1, "Invalid command\n", 17);
     _exit(1);
