@@ -108,9 +108,6 @@ MetaInfo find_metainfo_from_file(const char* file_path, int index) {
       return meta;
     }
   }
-  char buffer[32];  // enough to hold any int
-  snprintf(buffer, sizeof(buffer), "NAO ENCONTREI: %d\n", index);
-  write(1, buffer, strlen(buffer));
   strcpy(meta.title, "Index does not exist");
 
   close(fd);
@@ -134,19 +131,10 @@ int remove_metainfo_from_file(const char* file_path, int index) {
       file.index[index_new] = 0;
       file.ocupied--;
       write_FileInfo_to_file(fd, &file, pos_meta);
-      // test
-      char* filetemp2;
-      filetemp2 = fileinfo_to_string(&file);
-      write(1, filetemp2, strlen(filetemp2));
-      g_free(filetemp2);
       close(fd);
       return 1;
     }
   }
-  // test
-  char* filetemp2;
-  filetemp2 = fileinfo_to_string(&file);
-  write(1, filetemp2, strlen(filetemp2));
 
   close(fd);
   return 0;

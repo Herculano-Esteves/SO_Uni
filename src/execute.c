@@ -64,12 +64,14 @@ void executeProgram(char* argv[], int fds_execution_server[2],
         strcpy(new.text, input_execute.title);
         was_made = 1;
       } else if (input_execute.type == COMMAND_C) {
-        task_c(&input_execute, data, cache_keys, cache_size);
-        print_CachePriority_garray(cache_keys);
-        snprintf(new.text, sizeof(new.text),
-                 "Title: %s\nAuthors: %s\nYear: %s\nPath: %s",
-                 input_execute.title, input_execute.authors, input_execute.year,
-                 input_execute.path);
+        int found = task_c(&input_execute, data, cache_keys, cache_size);
+        if (found) {
+          snprintf(new.text, sizeof(new.text),
+                   "Title: %s\nAuthors: %s\nYear: %s\nPath: %s",
+                   input_execute.title, input_execute.authors,
+                   input_execute.year, input_execute.path);
+        } else
+          strcpy(new.text, input_execute.title);
         was_made = 1;
       } else if (input_execute.type == COMMAND_D) {
         task_d(&input_execute, data, cache_keys);
@@ -157,7 +159,6 @@ void executeProgram(char* argv[], int fds_execution_server[2],
   server_cache.prevIndex = index;
   server_cache.prevCacheSize = cache_keys->len;
   sort_cache_by_timestamp(cache_keys);
-  print_CachePriority_garray(cache_keys);
   save_server(&server_cache, cache_keys);
   g_hash_table_destroy(data);
   g_array_free(cache_keys, TRUE);
@@ -188,10 +189,11 @@ void task_a(int* index, MessageToServer* input_execute, GHashTable* data,
   }
 }
 
-void task_c(MessageToServer* input_execute, GHashTable* data,
-            GArray* cache_keys, int cached_size) {
+int task_c(MessageToServer* input_execute, GHashTable* data, GArray* cache_keys,
+           int cached_size) {
   if (input_execute->title[0] == '\0') {
     strcpy(input_execute->title, "Usage: dclient -c <key>");
+    return 0;
   } else {
     int key = atoi(input_execute->title);
     MetaInfo temp = get_from_database(cache_keys, data, key, cached_size, 1);
@@ -200,8 +202,11 @@ void task_c(MessageToServer* input_execute, GHashTable* data,
       strcpy(input_execute->authors, temp.authors);
       strcpy(input_execute->year, temp.year);
       strcpy(input_execute->path, temp.path);
-    } else
+      return 1;
+    } else {
       strcpy(input_execute->title, "Index is empty");
+      return 0;
+    }
   }
 }
 

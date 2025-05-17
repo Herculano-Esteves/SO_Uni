@@ -11,8 +11,8 @@ void executeProgram(char* argv[], int fds_execution_server[2],
 void task_a(int* index, MessageToServer* input_execute, GHashTable* data,
             GArray* cache_keys, int cache_size, char* path_files);
 
-void task_c(MessageToServer* input_execute, GHashTable* data,
-            GArray* cache_keys, int cached_size);
+int task_c(MessageToServer* input_execute, GHashTable* data, GArray* cache_keys,
+           int cached_size);
 
 void task_d(MessageToServer* input_execute, GHashTable* data,
             GArray* cache_keys);

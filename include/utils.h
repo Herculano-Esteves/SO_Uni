@@ -62,6 +62,7 @@ void freeQuery(GArray* query);
 
 int count_lines_with_word_exec(const char* word, const char* filename);
 
+// Function to print the contents of a GArray of CachePriority for debugging
 void print_CachePriority_garray(GArray* array);
 
 char* garray_to_string(GArray* array);
@@ -69,6 +70,7 @@ char* garray_to_string(GArray* array);
 #include <glib.h>
 #include <unistd.h>
 
+// For debugging purposes
 void print_query_len(int len);
 
 #endif  // UTILS_H
