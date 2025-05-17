@@ -4,8 +4,8 @@
 #include <glib.h>
 #include <time.h>
 
-#include "utils.h"
 #include "file.h"
+#include "utils.h"
 
 typedef struct {
   int key;
@@ -23,11 +23,10 @@ void load_cache(GArray* cache_keys, GHashTable* table);
 MetaInfo get_from_cache(GHashTable* table, int index, GArray* keys);
 
 MetaInfo get_from_database(GArray* keys, GHashTable* table, int index,
-                                  int cache_sized, int update_cache);
+                           int cache_sized, int update_cache);
 
-int insert_in_cache(GArray* keys, GHashTable* table,
-                    MetaInfo input_execute, int* index, int cache_size,
-                    int add_to_file);
+int insert_in_cache(GArray* keys, GHashTable* table, MetaInfo input_execute,
+                    int* index, int cache_size, int add_to_file);
 
 int remove_permanently_from_database(const char* file_path, GArray* keys,
                                      GHashTable* table, int index);

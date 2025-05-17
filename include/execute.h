@@ -9,7 +9,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
                     int fds_read_server);
 
 void task_a(int* index, MessageToServer* input_execute, GHashTable* data,
-            GArray* cache_keys, int cache_size);
+            GArray* cache_keys, int cache_size, char* path_files);
 
 void task_c(MessageToServer* input_execute, GHashTable* data,
             GArray* cache_keys, int cached_size);

@@ -60,7 +60,7 @@ void executeProgram(char* argv[], int fds_execution_server[2],
       MessageToClient new = initMessageToClient();
 
       if (input_execute.type == COMMAND_A) {
-        task_a(&index, &input_execute, data, cache_keys, cache_size);
+        task_a(&index, &input_execute, data, cache_keys, cache_size, argv[1]);
         strcpy(new.text, input_execute.title);
         was_made = 1;
       } else if (input_execute.type == COMMAND_C) {
@@ -164,16 +164,28 @@ void executeProgram(char* argv[], int fds_execution_server[2],
 }
 
 void task_a(int* index, MessageToServer* input_execute, GHashTable* data,
-            GArray* cache_keys, int cache_size) {
-  MetaInfo new_msg = initMetaInfo();
-  fill_metainfo(&new_msg, *index, input_execute->title,
-                input_execute->authors, input_execute->year, input_execute->path);
-  int new_pos =
-      insert_in_cache(cache_keys, data, new_msg, index, cache_size, 1);
+            GArray* cache_keys, int cache_size, char* path_files) {
+  char str1[300];
+  snprintf(str1, sizeof(str1), "%s/%s", path_files, input_execute->path);
+  int fd = open(str1, O_RDONLY);
+  if (fd != -1) {
+    close(fd);
+    MetaInfo new_msg = initMetaInfo();
+    fill_metainfo(&new_msg, *index, input_execute->title,
+                  input_execute->authors, input_execute->year,
+                  input_execute->path);
+    int new_pos =
+        insert_in_cache(cache_keys, data, new_msg, index, cache_size, 1);
 
-  char logbuf[25];
-  snprintf(logbuf, sizeof(logbuf), "Document %d indexed", new_pos);
-  strcpy(input_execute->title, logbuf);
+    char logbuf[25];
+    snprintf(logbuf, sizeof(logbuf), "Document %d indexed", new_pos);
+    strcpy(input_execute->title, logbuf);
+  } else {
+    char logbuf[65 + 40];
+    snprintf(logbuf, sizeof(logbuf), "Document with path \'%s\' does not exist",
+             input_execute->path);
+    strcpy(input_execute->title, logbuf);
+  }
 }
 
 void task_c(MessageToServer* input_execute, GHashTable* data,
@@ -182,8 +194,7 @@ void task_c(MessageToServer* input_execute, GHashTable* data,
     strcpy(input_execute->title, "Usage: dclient -c <key>");
   } else {
     int key = atoi(input_execute->title);
-    MetaInfo temp =
-        get_from_database(cache_keys, data, key, cached_size, 1);
+    MetaInfo temp = get_from_database(cache_keys, data, key, cached_size, 1);
     if (temp.index != -1) {
       strcpy(input_execute->title, temp.title);
       strcpy(input_execute->authors, temp.authors);
@@ -216,8 +227,7 @@ void task_l(MessageToServer* input_execute, GHashTable* data, char* argv[],
     strcpy(input_execute->title, "Usage: dclient -l <key_not_zero> <word>");
   } else {
     int key = atoi(input_execute->title);
-    MetaInfo temp =
-        get_from_database(cache_keys, data, key, cached_size, 1);
+    MetaInfo temp = get_from_database(cache_keys, data, key, cached_size, 1);
     if (temp.index != -1) {
       char str1[300];
       snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);
@@ -308,8 +318,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       end_index = index - 1;
 
       for (int i = start_index; i <= end_index; i++) {
-        MetaInfo temp =
-            get_from_database(cache_keys, data, i, cache_size, 0);
+        MetaInfo temp = get_from_database(cache_keys, data, i, cache_size, 0);
         if (temp.index != -1) {
           char str1[300];
           snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);
@@ -372,8 +381,7 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       write(1, "NAO FIZ FORKS\n", 15);
 
       for (int i = 1; i < index; i++) {
-        MetaInfo temp =
-            get_from_database(cache_keys, data, i, cache_size, 0);
+        MetaInfo temp = get_from_database(cache_keys, data, i, cache_size, 0);
         if (temp.index != -1) {
           char str1[300];
           snprintf(str1, sizeof(str1), "%s/%s", argv[1], temp.path);

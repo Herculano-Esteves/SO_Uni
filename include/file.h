@@ -49,8 +49,7 @@ int write_FileInfo_to_file(int fd, FileInfo* data, int pos);
 int read_FileInfo_from_file(int fd, FileInfo* data, int pos);
 
 int write_message_to_file_with_index(const char* file_path,
-                                     MetaInfo* input_execute,
-                                     int* index);
+                                     MetaInfo* input_execute, int* index);
 
 MetaInfo find_metainfo_from_file(const char* file_path, int index);
 

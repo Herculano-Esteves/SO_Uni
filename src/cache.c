@@ -36,7 +36,7 @@ MetaInfo get_from_cache(GHashTable* table, int index, GArray* keys) {
 
 // will return the data from the database either form the cache or from the disk
 MetaInfo get_from_database(GArray* keys, GHashTable* table, int index,
-                                  int cache_sized, int update_cache) {
+                           int cache_sized, int update_cache) {
   if (index <= 0) return initMetaInfo();
   // if found in cache
   if (cache_contains(table, index)) {
@@ -50,9 +50,8 @@ MetaInfo get_from_database(GArray* keys, GHashTable* table, int index,
   return meta;
 }
 
-int insert_in_cache(GArray* keys, GHashTable* table,
-                    MetaInfo input_execute, int* index, int cache_size,
-                    int add_to_file) {
+int insert_in_cache(GArray* keys, GHashTable* table, MetaInfo input_execute,
+                    int* index, int cache_size, int add_to_file) {
   if (cache_size == keys->len && cache_size != 0) {
     remove_unwanted_key_from_cache(keys, table);
     // FIFO function to test cache
@@ -66,8 +65,7 @@ int insert_in_cache(GArray* keys, GHashTable* table,
   // FILE MANAGEMENT
   int new_pos;
   if (add_to_file) {
-    new_pos =
-        write_message_to_file_with_index(PATH_TO_WRITE, new_msg, index);
+    new_pos = write_message_to_file_with_index(PATH_TO_WRITE, new_msg, index);
   } else
     new_pos = *index;
 

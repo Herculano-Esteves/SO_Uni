@@ -21,8 +21,7 @@ FileInfo initFileInfo() {
 
 // will write metainfo to file knowing the position with its index
 int write_message_to_file_with_index(const char* file_path,
-                                     MetaInfo* input_execute,
-                                     int* index) {
+                                     MetaInfo* input_execute, int* index) {
   FileInfo file = initFileInfo();
   int loop = 1;
   int counter = 1;
