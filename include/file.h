@@ -8,7 +8,7 @@
 #define PATH_TO_WRITE "tmp/data.out"
 #define PATH_TO_SERVER "tmp/server.out"
 
-typedef struct {
+typedef struct MetaInfo {
   int index;
   char title[201];
   char authors[201];
@@ -49,7 +49,7 @@ int write_FileInfo_to_file(int fd, FileInfo* data, int pos);
 int read_FileInfo_from_file(int fd, FileInfo* data, int pos);
 
 int write_message_to_file_with_index(const char* file_path,
-                                     MessageToServer* input_execute,
+                                     MetaInfo* input_execute,
                                      int* index);
 
 MetaInfo find_metainfo_from_file(const char* file_path, int index);

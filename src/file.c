@@ -21,9 +21,8 @@ FileInfo initFileInfo() {
 
 // will write metainfo to file knowing the position with its index
 int write_message_to_file_with_index(const char* file_path,
-                                     MessageToServer* input_execute,
+                                     MetaInfo* input_execute,
                                      int* index) {
-  MetaInfo meta = initMetaInfo();
   FileInfo file = initFileInfo();
   int loop = 1;
   int counter = 1;
@@ -56,14 +55,8 @@ int write_message_to_file_with_index(const char* file_path,
         break;
       } else if (file.index[i] == 0) {
         if (*index != counter) {
-          fill_metainfo(&meta, counter, input_execute->title,
-                        input_execute->authors, input_execute->year,
-                        input_execute->path);
           file.index[i] = counter;
         } else {
-          fill_metainfo(&meta, *index, input_execute->title,
-                        input_execute->authors, input_execute->year,
-                        input_execute->path);
           file.index[i] = *index;
           counter = 0;
         }
@@ -75,7 +68,7 @@ int write_message_to_file_with_index(const char* file_path,
           write_FileInfo_to_file(fd, &newFile, loop + 1);
         }
 
-        write_MetaInfo_to_file(file_path, &meta,
+        write_MetaInfo_to_file(file_path, input_execute,
                                i + 1 + ((loop - 1) * FILE_MAX_WRITE));
         write_FileInfo_to_file(fd, &file, loop);
         close(fd);
