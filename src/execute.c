@@ -261,7 +261,6 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
     int processes_wait = processes;
 
     if (processes > 1) {
-      write(1, "FIZ FORKS\n", 11);
 
       int indexes_per_fork = index / processes_wait;
       int start_index = 0;
@@ -383,7 +382,6 @@ void task_s(MessageToServer* input_execute, GHashTable* data,
       close(fd_client);
 
     } else {
-      write(1, "NAO FIZ FORKS\n", 15);
 
       for (int i = 1; i < index; i++) {
         MetaInfo temp = get_from_database(cache_keys, data, i, cache_size, 0);
